@@ -1,0 +1,4 @@
+rl_language==0.5.0
+pygame==2.6.1
+cmake>=3.24,<5
+ninja>=1.11
