@@ -21,9 +21,15 @@ Build `game` alone first. Replace `tests/rules.rl` with cases derived from the b
 
 ### 2. Fuzz before drawing
 
-Update `tests/fuzz.rl`. Decode inputs via `AnyGameAction` and `parse_and_execute` or check each decoded move using `can apply`. Assert meaningful properties such as piece conservation, legal ranges, and a way forward for each nonterminal state. Check intermediate states when an error could repair itself. Run `fuzz` and report the input count. A clean run is limited evidence.
+Read [the fuzzing guide](README.md#fuzz-the-rules). Adapt `tests/invariants.rl` and `tests/drivers.rl` to the new game. Check the initial state, each transition and the end, including resource conservation, turn ownership and legal progression. Make sure a known trace actually reaches the expected outcome. Keep assertions enabled.
 
-On failure preserve the artifact from `build/`. Replay with `build/fuzz-game build/crash-HASH` using the actual filename. Reduce it to a deterministic regression in `tests/rules.rl`, fix the cause, rebuild with `fuzz`, replay the input, then rerun `check`. Avoid -O2 for tests because checks may be removed. Stop before UI work if a simulation failure remains.
+Run `fuzz`. The three drivers cover different mistakes.
+
+- `fuzz-raw` decodes serialized actions and applies them only when legal. Include invalid, truncated and repeated moves in regression tests.
+- `fuzz-legal` uses `ActionGroupCache` from `action.rl`. Pass `g.resume_index` to `cache.get`, then filter candidates with `can apply`. Each input selects a legal move, so even short inputs can reach meaningful states. Avoid depending on the numeric values of resumption indices.
+- `fuzz-audit` checks the cached choices against exhaustive enumeration at every visited state. Use it when narrowing candidates by board position or changing phases. Large action spaces can make enumeration expensive. Exercise a small representative setup before increasing the run budget. Report any mode you could not run.
+
+A failure can expose an incorrect assertion or a broken rule. Preserve the artifact, record which target failed, replay it with that target’s executable, and compare the trace with the brief. If needed, print each move immediately before `apply` during replay. Add a deterministic regression in `tests/rules.rl`, repair the cause and rerun `check`, `fuzz` and the saved input. Stop before UI work if a simulation failure remains.
 
 ### 3. Playable interface
 
@@ -36,6 +42,23 @@ Show the current phase, who acts, legal choices and final result. Hide private d
 Keep the adapter in `src/training.rl`. Supply `get_num_players`, `get_current_player` and `score(Game, Int) -> Float`. Use zero-based player IDs, -1 for uniformly sampled chance choices and -4 at termination. Model unequal probabilities explicitly. Check observations for hidden data. Adapt `tests/scoring.rl` and run `check-scores` to verify terminal scores against the brief. Ask before adding incentives that change the objective.
 
 When training is requested, run `train` then `evaluate` separately. Preserve valuable checkpoints before retraining. Rebuild stale checkpoints after changing observations or action tables. Inspect move logs and scores. Distinguish a working training pipeline from evidence of strategy or fairness. For balance work specify seed, opponent, seats, sample size and uncertainty. Propose rule changes for approval.
+
+## Practical checks
+
+### Before adding code
+
+- Look in the installed standard library first. Read `action.rl` for legal moves and `ui/scene.rl` for available widgets. Prefer the installed widgets for pictures, positioned pieces and legal actions when available. For a genuinely new widget, start with the `widget_of` examples in the [UI guide](https://github.com/drblallo/rlc/blob/master/docs/pygame_ui.md). Check which backends it supports before relying on it.
+- Enum members can carry data. For example, put `Int cost = 3` under a member and read `card.cost()`. Compare enum values via `.value` unless the type supplies equality.
+- For fixed arrays, an index loop works on the pinned version. A function can construct a table for `const TABLE = make_table()`. Keep the table length beside its definition.
+- A custom `init` takes responsibility for all fields, including containers that need initialization. Prefer the default initializer unless you need different values.
+- The tests in this repository have `main` entry points. Run their CMake targets. `rlc-test` discovers Boolean test functions by naming convention, so its successful exit alone does not establish that these tests ran.
+
+### Privacy and tooling
+
+- Treat fields derived from secrets as potential leaks. A public `frm Bool` can reveal a hidden card even if the card itself is hidden. Use `Hidden<Bool>` when appropriate. Keep player-specific views separate from the debug display.
+- For games with secrets, record the expected `observation_tensor_size` and add a check to `tests/invariants.rl`. Copy the state, vary a secret consistently, and verify that an unauthorized observer sees identical tensor contents. Also check the move mask and visible widgets. A size check alone cannot catch changed values.
+- Python wrappers may expose a template method only after Rulebook uses it for the concrete type. If `Vector<T>.get` is missing, verify that a Rulebook function calls it on that specialization. Compile once per script and reuse the loaded program for many games.
+- Inspect a screenshot after layout changes. Automated clicks can pass despite overlapping controls. Check setup and terminal screens too. Zero is often a valid player or piece index.
 
 ## Iterate
 

@@ -47,7 +47,7 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | --- | --- |
 | `cmake --build build --target game` | Compile the simulation alone into `build/libgame.so`. |
 | `cmake --build build --target check` | Play scripted turns and check the results with CTest. |
-| `cmake --build build --target fuzz` | Try 10,000 inputs. Save any failing input before changing the rules. |
+| `cmake --build build --target fuzz` | Run three complementary checks with 10,000 inputs each. See [Fuzz the rules](#fuzz-the-rules). |
 | `cmake --build build --target preview` | Render the opening screen without a desktop. |
 | `cmake --build build --target clicks` | Click generated controls and check the actual game state. |
 | `cmake --build build --target play` | Open the game for human players. |
@@ -57,6 +57,32 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | `cmake --build build --target examples-check` | Type-check five independent reference entry points. |
 
 Five games can reveal a strange move. They cannot establish balance. For a useful comparison, keep a fixed opponent, alternate seats, count draws and record the number of games. To change the budgets, run `cmake -S . -B build -DFUZZ_RUNS=100000 -DTRAIN_STEPS=32768` and rerun the relevant targets.
+
+## Fuzz the rules
+
+A fuzzer tries many short sequences and changes them to find new paths through your game. Run `cmake --build build --target fuzz` before building the interface. It first runs [small examples with known outcomes](tests/drivers.rl) to check that the tests can actually play the game. It then runs all three modes. Each can also run separately.
+
+| Target | What it tries | What it can catch |
+| --- | --- | --- |
+| [`fuzz-raw`](tests/fuzz.rl) | Decode bytes as game actions. Skip illegal moves. | Broken input handling, including truncated moves |
+| [`fuzz-legal`](tests/guided.rl) | Use the bytes to choose among moves allowed now. | Stuck turns and errors that need several valid choices in a row |
+| `fuzz-audit` | Compare that list against every action filtered by the rules. | A missing or extra choice in a particular phase |
+
+All modes share [the game checks](tests/invariants.rl). Last Lantern checks that a move removes one or two lights and that a winner keeps the turn. When replacing the starter, write down what must stay true in your own game. For a card game, that might mean every card is always in exactly one place.
+
+The default budget is **30,000 inputs** across the modes. An input may cover only part of a game. Use `cmake -S . -B build -DFUZZ_RUNS=2000 -DFUZZ_SEED=7 -DFUZZ_MAX_LEN=512` to change the per-mode budget, seed and maximum bytes per input. Full enumeration can be expensive in large games. Run `fuzz-legal` for quick iterations, then the whole suite before accepting the change.
+
+### Replay a failure
+
+Keep the `crash-…` file printed by the failing command and note the mode and game revision. For example, if `fuzz-legal` failed, replay it from the project root using the actual filename.
+
+```bash
+build/fuzz-legal-fuzzer build/crash-HASH
+```
+
+Use `build/fuzz-raw-fuzzer` or `build/fuzz-audit-fuzzer` for the other modes. Raw inputs encode actions. Guided inputs select positions in the legal list, so a change to the order can change a replay. Ask the agent to turn the failing sequence into a permanent test before editing the rules.
+
+The project still pins the published Rulebook 0.5.0 package. If Clang cannot find sanitizer libraries, use a matching Clang and compiler-rt installation and configure with `-DRLC_CLANG=/absolute/path/to/clang`. The published Linux wheel expects Clang 23 runtimes. Newer upstream builds query the chosen Clang directly.
 
 ## Where things live
 
