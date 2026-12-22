@@ -103,6 +103,22 @@ Use `build/fuzz-raw-fuzzer` or `build/fuzz-audit-fuzzer` for the other modes. Ra
 
 Rulebook 0.5.1 uses the Clang on your PATH to locate sanitizer libraries. If they are missing, install matching Clang and compiler-rt packages. To select a specific compiler, run `cmake -S . -B build -DRLC_CLANG=/absolute/path/to/clang`.
 
+## Useful Rulebook techniques
+
+With this project's **pinned 0.5.1** you can already press **A** in pygame to inspect legal moves, use `ActionButtons<GameTake>` to generate the starter's choices, and display a bounded counter directly with `Field<"lights", Label<Text{prefix: "Lights remaining: "}>>`. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
+
+### Newer features on RLC master
+
+The following examples require a separate [RLC master build](https://github.com/drblallo/rlc/tree/e3507520916d876ff424097a735eb0c038bd4e45). Keep the project's virtual environment pinned for the CMake workflow. Start with the [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/ui/table/table_ui.rl) to see these features together.
+
+- **Fit a hand or action bar on screen.** `Wrap<320, LegalButtons<GameTake>>` moves individual buttons to the next row after 320 pixels. It also wraps list items. Use `Style<Sizes{font: 24, face: "fonts/map.ttf", weight: bold}, kind>` to style a widget with a font from the assets directory.
+- **Rotate the table for each player.** `PlacedAt<seat_at, kind>` and `ActionSpotsAt<GameTake, token_at, kind>` use one function returning a class with `x` and `y` fields of type `Int` or `BInt`. Add a final `Int viewer` argument to positioning, `When` or `Computed` functions. A public viewer is `-1` and an all-seeing viewer is `-2`. Check visibility before returning private text. Use `--hotseat` with `get_current_player(Game)` for a handoff screen.
+- **Show a computed list.** `Computed<marks, List<Field<"number", Label<Text{}>>>>` reads each number from the returned collection. Bind clicks to the UI widgets. For pieces sharing a pixel, `Placed<x, y, StackAtPoint, kind>` draws later pieces on top.
+- **Reuse a bot on desktop and web.** Define `fun choose(Game game, Int player, Int random) -> AnyGameAction` in the UI or an imported file. Return a legal action. Try moves on the supplied game copy, which includes every player's secrets. Restrict the bot to information its seat can know. Run `rlc-pygame game_ui.rl --player 1=rl:choose --seed 42` or pass `{players: {1: "rl:choose"}}` as the fourth argument to canvas `run`. See the [UI guide](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/docs/pygame_ui.md).
+- **Replay a position from Python.** Save `data = state.as_byte_vector()`, create `other = program.start()`, then check `other.load_byte_vector(data)` before continuing. A failed load leaves the state unchanged. The [save and restore test](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/wrappers/python_save_restore.rl) also covers files and text.
+
+**Arithmetic compatibility.** Write `(24 / 6) / 2` for 2 on both versions. Unparenthesized chains of `*`, `/` and `%` group from the right in 0.5.1 and from the left on master. Check board indexing and random choices before replaying old games.
+
 ## Where things live
 
 - [Designer brief](rules/game.md) · [Decisions](docs/decisions.md) · [Implementation status](docs/implementation.md)
