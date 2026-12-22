@@ -11,7 +11,7 @@ These folders are independent. Several define their own `Game` and `play`. Keep 
 | How do I select a unit and give an order? | [Space Hulk](space_hulk/README.md) | Stateful selection and nested actions |
 | How does a larger project connect to an engine? | [Skirmish](skirmish/README.md) | Modular rules, CMake, Godot and Python |
 
-After setup, run `cmake --build build --target examples-check` from the repository root. This checks the five Rulebook entry points with the pinned compiler and runs the local hotseat privacy test. Lines starting with `# RUN:` belong to upstream’s test runner. Use the commands in these guides locally.
+After setup, run `cmake --build build --target examples-check` from the repository root. This checks the five Rulebook entry points with the installed compiler and runs the local hotseat privacy test. Lines starting with `# RUN:` belong to upstream’s test runner. Use the commands in these guides locally.
 
 ## Source and licenses
 

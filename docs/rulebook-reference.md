@@ -1,6 +1,6 @@
 # Rulebook source guide
 
-The [0.5.1 release commit](https://github.com/drblallo/rlc/commit/53ce8b2b41798d4a3a50b01ba1cd65529154d4b8) matches the [package version](https://github.com/drblallo/rlc/blob/53ce8b2b41798d4a3a50b01ba1cd65529154d4b8/python/setup.py). Links below stay on that revision. Consult [current development](https://github.com/drblallo/rlc/tree/master) separately when planning upgrades.
+Links below show the 0.5.1 source snapshot. Run `python -m pip show rl_language` to check your installed release and consult the installed standard library for its current APIs.
 
 ## When writing rules
 

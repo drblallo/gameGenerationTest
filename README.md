@@ -32,7 +32,7 @@ Run these commands from the repository root. The PyTorch command selects the sma
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements.txt
+python -m pip install --upgrade -r requirements.txt
 python -m pip check
 cmake -S . -B build -G Ninja
 cmake --build build
@@ -43,7 +43,7 @@ If the PyTorch CPU index is blocked, replace the torch installation command with
 
 In each new terminal, run `source .venv/bin/activate` first. On a machine without a display use `preview` in place of `play` and open `build/preview.png`.
 
-When upgrading an existing checkout, rerun `python -m pip install -r requirements.txt` and `cmake -S . -B build` inside the activated environment.
+When upgrading an existing checkout, rerun `python -m pip install --upgrade -r requirements.txt` and `cmake -S . -B build` inside the activated environment.
 
 ## What you can ask the agent to do
 
@@ -105,11 +105,11 @@ Rulebook 0.5.1 uses the Clang on your PATH to locate sanitizer libraries. If the
 
 ## Useful Rulebook techniques
 
-With this project's **pinned 0.5.1** you can already press **A** in pygame to inspect legal moves, use `ActionButtons<GameTake>` to generate the starter's choices, and display a bounded counter directly with `Field<"lights", Label<Text{prefix: "Lights remaining: "}>>`. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
+Press **A** in pygame to inspect legal moves, use `ActionButtons<GameTake>` to generate the starter's choices, and display a bounded counter directly with `Field<"lights", Label<Text{prefix: "Lights remaining: "}>>`. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
 
 ### Newer features on RLC master
 
-The following examples require a separate [RLC master build](https://github.com/drblallo/rlc/tree/e3507520916d876ff424097a735eb0c038bd4e45). Keep the project's virtual environment pinned for the CMake workflow. Start with the [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/ui/table/table_ui.rl) to see these features together.
+These features are available in the linked [RLC master build](https://github.com/drblallo/rlc/tree/e3507520916d876ff424097a735eb0c038bd4e45). Setup installs the latest compatible stable PyPI release each time. It may lag behind master. Start with the [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/ui/table/table_ui.rl) to see these features together.
 
 - **Fit a hand or action bar on screen.** `Wrap<320, LegalButtons<GameTake>>` moves individual buttons to the next row after 320 pixels. It also wraps list items. Use `Style<Sizes{font: 24, face: "fonts/map.ttf", weight: bold}, kind>` to style a widget with a font from the assets directory.
 - **Rotate the table for each player.** `PlacedAt<seat_at, kind>` and `ActionSpotsAt<GameTake, token_at, kind>` use one function returning a class with `x` and `y` fields of type `Int` or `BInt`. Add a final `Int viewer` argument to positioning, `When` or `Computed` functions. A public viewer is `-1` and an all-seeing viewer is `-2`. Check visibility before returning private text. Use `--hotseat` with `get_current_player(Game)` for a handoff screen.

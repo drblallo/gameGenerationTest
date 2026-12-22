@@ -2,12 +2,6 @@ cmake_minimum_required(VERSION 3.24)
 project(GameGenerationTest LANGUAGES NONE)
 
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin")
-execute_process(COMMAND "${bin}/python" -c
-  "from importlib.metadata import version; print(version('rl_language'), version('rl_language_core'))"
-  OUTPUT_VARIABLE versions OUTPUT_STRIP_TRAILING_WHITESPACE)
-if(NOT versions STREQUAL "0.5.1 0.5.1")
-  message(FATAL_ERROR "Install requirements.txt into .venv first (see README.md).")
-endif()
 
 set(rlc_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.venv/share/rlc/cmake")
 find_package(rlc CONFIG REQUIRED PATHS "${rlc_DIR}" NO_DEFAULT_PATH)
