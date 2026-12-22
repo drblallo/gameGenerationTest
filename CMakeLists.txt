@@ -5,69 +5,35 @@ set(bin "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin")
 execute_process(COMMAND "${bin}/python" -c
   "from importlib.metadata import version; print(version('rl_language'), version('rl_language_core'))"
   OUTPUT_VARIABLE versions OUTPUT_STRIP_TRAILING_WHITESPACE)
-if(NOT versions STREQUAL "0.5.0 0.5.0")
+if(NOT versions STREQUAL "0.5.1 0.5.1")
   message(FATAL_ERROR "Install requirements.txt into .venv first (see README.md).")
 endif()
 
 set(rlc_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.venv/share/rlc/cmake")
 find_package(rlc CONFIG REQUIRED PATHS "${rlc_DIR}" NO_DEFAULT_PATH)
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/src")
-set(tests "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 set(FUZZ_RUNS 10000 CACHE STRING "Inputs per fuzz mode")
 set(FUZZ_SEED 42 CACHE STRING "libFuzzer seed")
 set(FUZZ_MAX_LEN 256 CACHE STRING "Maximum input size in bytes")
 set(TRAIN_STEPS 8192 CACHE STRING "Decisions per training run")
 enable_testing()
 
-# The published 0.5.0 wheel predates the package's test and fuzz helpers.
-# Its rlc(OUTPUT ...) forces -O2, so checked programs need a direct command.
-if(NOT TARGET rlc::rlc)
-  add_executable(rlc IMPORTED)
-  set_target_properties(rlc PROPERTIES IMPORTED_LOCATION "${bin}/rlc")
-  add_executable(rlc::rlc ALIAS rlc)
-endif()
-rlc(game SHARED INPUT src/game.rl OUTPUT libgame.so EXTRA_ARGS -i "${src}")
+rlc(game SHARED INPUT src/game.rl OUTPUT libgame.so INCLUDES src)
 add_custom_target(simulation ALL DEPENDS game)
 
-function(checked_test name)
-  if(COMMAND rlc_add_test)
-    rlc_add_test(${name} INPUT tests/${name}.rl INCLUDES src tests)
-    return()
-  endif()
-  add_custom_command(OUTPUT ${name}-test
-    COMMAND rlc::rlc "${tests}/${name}.rl" -i "${src}" -i "${tests}" -MD -o ${name}-test
-    DEPENDS "tests/${name}.rl" DEPFILE ${name}-test.dep VERBATIM)
-  add_custom_target(${name} ALL DEPENDS ${name}-test)
-  add_test(NAME ${name} COMMAND "${CMAKE_CURRENT_BINARY_DIR}/${name}-test")
-endfunction()
-checked_test(rules)
-checked_test(scoring)
-checked_test(drivers)
+foreach(name IN ITEMS rules scoring drivers)
+  rlc_add_test(${name} INPUT tests/${name}.rl INCLUDES src tests)
+endforeach()
 add_custom_target(check COMMAND "${CMAKE_CTEST_COMMAND}" -R "^rules$" --output-on-failure
   DEPENDS rules USES_TERMINAL)
 add_custom_target(check-scores COMMAND "${CMAKE_CTEST_COMMAND}" -R "^scoring$" --output-on-failure
   DEPENDS scoring USES_TERMINAL)
 
 function(fuzz_mode name input)
-  if(COMMAND rlc_add_fuzzer)
-    rlc_add_fuzzer(${name} INPUT tests/${input}.rl INCLUDES src tests
-      RUNS ${FUZZ_RUNS} SEED ${FUZZ_SEED} MAX_LEN ${FUZZ_MAX_LEN})
-    return()
-  endif()
-  set(program "${CMAKE_CURRENT_BINARY_DIR}/${name}-fuzzer")
-  # Recompile on each invocation. A failed 0.5.0 link can leave an empty file.
-  add_custom_target(${name}
-    COMMAND rlc::rlc "${tests}/${input}.rl" -i "${src}" -i "${tests}"
-      --fuzzer --clang "${RLC_CLANG}" -o "${program}"
-    COMMAND "${program}" -runs=${FUZZ_RUNS} -seed=${FUZZ_SEED}
-      -max_len=${FUZZ_MAX_LEN} -len_control=0
-    USES_TERMINAL VERBATIM)
+  rlc_add_fuzzer(${name} INPUT tests/${input}.rl INCLUDES src tests
+    RUNS ${FUZZ_RUNS} SEED ${FUZZ_SEED} MAX_LEN ${FUZZ_MAX_LEN})
 endfunction()
 
-if(NOT RLC_CLANG)
-  find_program(RLC_CLANG_PATH clang REQUIRED)
-  set(RLC_CLANG "${RLC_CLANG_PATH}")
-endif()
 add_custom_target(check-drivers
   COMMAND "${CMAKE_CTEST_COMMAND}" -R "^drivers$" --output-on-failure
   DEPENDS drivers USES_TERMINAL)
@@ -81,13 +47,10 @@ endforeach()
 
 # The Python tools also launch rlc as a subprocess.
 set(tools "${CMAKE_COMMAND}" -E env "PATH=${bin}:$ENV{PATH}" "OMP_NUM_THREADS=1")
-add_custom_target(play
-  COMMAND ${tools} rlc-pygame "${src}/ui.rl" -i "${src}" --move-every 0
-  USES_TERMINAL VERBATIM)
+rlc_add_pygame(play INPUT src/ui.rl INCLUDES src)
 add_custom_target(preview
-  COMMAND ${tools} SDL_VIDEODRIVER=dummy rlc-pygame "${src}/ui.rl" -i "${src}"
-    --frames 2 --move-every 0 --screenshot preview.png
-  VERBATIM)
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different play.png preview.png
+  DEPENDS play-preview VERBATIM)
 add_custom_target(train
   DEPENDS check-scores
   COMMAND ${tools} rlc-learn "${src}/training.rl" -i "${src}"

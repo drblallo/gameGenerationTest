@@ -14,4 +14,4 @@ After setup, run `cmake --build build --target examples-check` from the reposito
 
 ## Source and licenses
 
-The four smaller examples are from [RLC 0.5.0](https://github.com/drblallo/rlc/tree/2b663de04f3481c59eb731ff063f5e3f09a5ede7) under [Apache 2.0](LICENSE.TXT). Skirmish is from [rl-language/skirmish](https://github.com/rl-language/skirmish/tree/687d0360088dee270ac43311f157f6b0d6996c7e) under its [MIT license](skirmish/LICENSE). These are source snapshots, with local README files for navigation. The [source guide](../docs/rulebook-reference.md) links to the original files.
+The four smaller examples are from [RLC 0.5.0](https://github.com/drblallo/rlc/tree/2b663de04f3481c59eb731ff063f5e3f09a5ede7) under [Apache 2.0](LICENSE.TXT). Skirmish is from [rl-language/skirmish](https://github.com/rl-language/skirmish/tree/687d0360088dee270ac43311f157f6b0d6996c7e) under its [MIT license](skirmish/LICENSE). These are source snapshots, with local README files for navigation. The [source guide](../docs/rulebook-reference.md) links to Rulebook 0.5.1, the version used to check these snapshots.

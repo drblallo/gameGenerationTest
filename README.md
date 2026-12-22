@@ -39,6 +39,8 @@ cmake --build build --target play
 
 In each new terminal, run `source .venv/bin/activate` first. On a machine without a display use `preview` in place of `play` and open `build/preview.png`.
 
+When upgrading an existing checkout, rerun `python -m pip install -r requirements.txt` and `cmake -S . -B build` inside the activated environment.
+
 ## What you can ask the agent to do
 
 Run these commands yourself or ask the agent to run them in order. Each target reads the files in this checkout.
@@ -82,12 +84,12 @@ build/fuzz-legal-fuzzer build/crash-HASH
 
 Use `build/fuzz-raw-fuzzer` or `build/fuzz-audit-fuzzer` for the other modes. Raw inputs encode actions. Guided inputs select positions in the legal list, so a change to the order can change a replay. Ask the agent to turn the failing sequence into a permanent test before editing the rules.
 
-The project still pins the published Rulebook 0.5.0 package. If Clang cannot find sanitizer libraries, use a matching Clang and compiler-rt installation and configure with `-DRLC_CLANG=/absolute/path/to/clang`. The published Linux wheel expects Clang 23 runtimes. Newer upstream builds query the chosen Clang directly.
+Rulebook 0.5.1 uses the Clang on your PATH to locate sanitizer libraries. If they are missing, install matching Clang and compiler-rt packages. To select a specific compiler, run `cmake -S . -B build -DRLC_CLANG=/absolute/path/to/clang`.
 
 ## Where things live
 
 - [Designer brief](rules/game.md) · [Decisions](docs/decisions.md) · [Implementation status](docs/implementation.md)
 - [Rules](src/game.rl) · [Tests](tests/rules.rl) · [Fuzzer](tests/fuzz.rl) · [Interface](src/ui.rl) · [Training](src/training.rl)
-- [Local examples including Skirmish](examples/README.md) · [Rulebook 0.5.0 source guide](docs/rulebook-reference.md)
+- [Local examples including Skirmish](examples/README.md) · [Rulebook 0.5.1 source guide](docs/rulebook-reference.md)
 
 Keep original art in `assets/`. The local environment, build products, crash inputs and checkpoints are ignored by Git. Copy valuable replays to `tests/` and describe what they demonstrate before cleaning a build.
