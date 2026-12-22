@@ -15,3 +15,22 @@ fun check_transition(Game before, Game after):
     else:
         assert(after.player.value != before.player.value, "Turn did not pass")
     check_state(after)
+
+# Override this for a second starting position, e.g. after dealing the cards.
+fun after_setup() -> Game:
+    let g = play()
+    let one : Count
+    g.take(one)
+    return g
+
+# Only the reporting pass retains the actions. Normal fuzzing skips the copies.
+cls<A> Trace:
+    Bool enabled
+    Vector<A> moves
+    Vector<Int> phases
+    Bool finished
+
+    fun record(Game g, A move):
+        if self.enabled:
+            self.phases.append(g.resume_index)
+            self.moves.append(move)

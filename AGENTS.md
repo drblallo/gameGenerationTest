@@ -23,7 +23,7 @@ Build `game` alone first. Replace `tests/rules.rl` with cases derived from the b
 
 Read [the fuzzing guide](README.md#fuzz-the-rules). Adapt `tests/invariants.rl` and `tests/drivers.rl` to the new game. Check the initial state, each transition and the end, including resource conservation, turn ownership and legal progression. Make sure a known trace actually reaches the expected outcome. Keep assertions enabled.
 
-Run `fuzz`. The three drivers cover different mistakes.
+Run `fuzz`. Check `fuzz-report` for missed phases and short games. For long setup sequences adapt `after_setup()` and run `fuzz-setup`. The three drivers cover different mistakes.
 
 - `fuzz-raw` decodes serialized actions and applies them only when legal. Include invalid, truncated and repeated moves in regression tests.
 - `fuzz-legal` uses `ActionGroupCache` from `action.rl`. Pass `g.resume_index` to `cache.get`, then filter candidates with `can apply`. Each input selects a legal move, so even short inputs can reach meaningful states. Avoid depending on the numeric values of resumption indices.
@@ -47,6 +47,10 @@ When training is requested, run `train` then `evaluate` separately. Preserve val
 
 ### Before adding code
 
+- On 0.5.1, parenthesize chains of `*`, `/` and `%`. They group from the right. Write `(24 / 6) / 2` for 2.
+- `Placed` lays pieces at identical coordinates side by side. Give them slightly different coordinates for overlapping pieces in this release.
+- In 0.5.1 a collection under `Computed` can inherit an unrelated game path. Render a real array of slots and compute each slot’s label or picture individually. For a small summary, compute one string instead.
+
 - Look in the installed standard library first. Read `action.rl` for legal moves and `ui/scene.rl` for available widgets. Prefer the installed widgets for pictures, positioned pieces and legal actions when available. For a genuinely new widget, start with the `widget_of` examples in the [UI guide](https://github.com/drblallo/rlc/blob/master/docs/pygame_ui.md). Check which backends it supports before relying on it.
 - Enum members can carry data. For example, put `Int cost = 3` under a member and read `card.cost()`. Compare enum values via `.value` unless the type supplies equality.
 - For fixed arrays, an index loop works on the pinned version. A function can construct a table for `const TABLE = make_table()`. Keep the table length beside its definition.
@@ -54,6 +58,9 @@ When training is requested, run `train` then `evaluate` separately. Preserve val
 - The tests in this repository have `main` entry points. Run their CMake targets. `rlc-test` discovers Boolean test functions by naming convention, so its successful exit alone does not establish that these tests ran.
 
 ### Privacy and tooling
+
+- Test prompts, progress text, bluff timing, animation length and the number or duration of bot steps. They can disclose private state even if observations match. Compare rendered pixels after varying one secret. See [private turns](examples/hotseat/README.md).
+- For a browser build follow [the Emscripten guide](docs/browser.md). Check a legal and a disabled move after startup.
 
 - Treat fields derived from secrets as potential leaks. A public `frm Bool` can reveal a hidden card even if the card itself is hidden. Use `Hidden<Bool>` when appropriate. Keep player-specific views separate from the debug display.
 - For games with secrets, record the expected `observation_tensor_size` and add a check to `tests/invariants.rl`. Copy the state, vary a secret consistently, and verify that an unauthorized observer sees identical tensor contents. Also check the move mask and visible widgets. A size check alone cannot catch changed values.

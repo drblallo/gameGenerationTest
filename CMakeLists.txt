@@ -14,7 +14,7 @@ find_package(rlc CONFIG REQUIRED PATHS "${rlc_DIR}" NO_DEFAULT_PATH)
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(FUZZ_RUNS 10000 CACHE STRING "Inputs per fuzz mode")
 set(FUZZ_SEED 42 CACHE STRING "libFuzzer seed")
-set(FUZZ_MAX_LEN 256 CACHE STRING "Maximum input size in bytes")
+set(FUZZ_MAX_LEN 1024 CACHE STRING "Maximum input size in bytes")
 set(TRAIN_STEPS 8192 CACHE STRING "Decisions per training run")
 enable_testing()
 
@@ -38,6 +38,8 @@ add_custom_target(check-drivers
   COMMAND "${CMAKE_CTEST_COMMAND}" -R "^drivers$" --output-on-failure
   DEPENDS drivers USES_TERMINAL)
 fuzz_mode(fuzz-raw fuzz)
+fuzz_mode(fuzz-setup fuzz_setup)
+add_dependencies(fuzz-setup check-drivers)
 fuzz_mode(fuzz-legal fuzz_legal)
 fuzz_mode(fuzz-audit fuzz_audit)
 add_custom_target(fuzz DEPENDS fuzz-raw fuzz-legal fuzz-audit)
@@ -53,7 +55,7 @@ add_custom_target(preview
   DEPENDS play-preview VERBATIM)
 add_custom_target(train
   DEPENDS check-scores
-  COMMAND ${tools} rlc-learn "${src}/training.rl" -i "${src}"
+  COMMAND ${tools} bash -o pipefail -c "rlc-learn \"$@\" 2>&1 | tee train.log" train "${src}/training.rl" -i "${src}"
     --no-tensorboard --envs 8 --steps-per-env 64 --total-steps ${TRAIN_STEPS} -o agent.pt
   USES_TERMINAL VERBATIM)
 add_custom_target(evaluate
@@ -75,3 +77,24 @@ endforeach()
 add_custom_target(clicks
   COMMAND ${tools} SDL_VIDEODRIVER=dummy "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tests/clicks.py"
   VERBATIM)
+
+add_custom_target(web
+  COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/web/build.sh" "${CMAKE_CURRENT_BINARY_DIR}/web"
+  VERBATIM)
+add_custom_target(serve
+  COMMAND "${bin}/python" -m http.server 8000 --bind 127.0.0.1 --directory "${CMAKE_CURRENT_BINARY_DIR}/web"
+  DEPENDS web USES_TERMINAL VERBATIM)
+
+add_custom_target(fuzz-report
+  COMMAND ${tools} "${bin}/python" tools/fuzz_report.py "${CMAKE_CURRENT_BINARY_DIR}"
+    "${FUZZ_RUNS}" "${FUZZ_SEED}" "${FUZZ_MAX_LEN}" "${RLC_CLANG}"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  DEPENDS check-drivers USES_TERMINAL VERBATIM)
+
+add_custom_target(hotseat
+  COMMAND ${tools} "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/examples/hotseat/play.py"
+  USES_TERMINAL VERBATIM)
+add_custom_target(check-privacy
+  COMMAND ${tools} SDL_VIDEODRIVER=dummy "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/examples/hotseat/play.py" --check
+  VERBATIM)
+add_dependencies(examples-check check-privacy)

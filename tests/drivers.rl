@@ -1,5 +1,5 @@
 import guided
-import fuzz
+import raw
 
 fun main() -> Int:
     let input : Vector<Byte>
@@ -19,4 +19,5 @@ fun main() -> Int:
     move = all_moves.get(1)
     append_to_byte_vector(move, encoded)
     assert(decode_moves(encoded).lights.value == 5, "Serialized take two")
+    assert(decode_moves(encoded, after_setup()).lights.value == 4, "Replay from setup")
     return 0

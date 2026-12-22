@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play the game</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; background: #eef1f4; font: 16px system-ui }
+canvas { box-shadow: 0 6px 24px #17294020 }
+</style>
+<p id="status">Loading game…</p>
+<canvas aria-label="Game board"></canvas>
+<script type="module">
+import factory from "./module.mjs";
+import * as rl from "./wrapper.mjs";
+import {build} from "./panel.mjs";
+import {gameState, run} from "./base.mjs";
+
+const status = document.querySelector("#status");
+try {
+  await rl.load(factory);
+  run(build, gameState(rl, rl.play()), document.querySelector("canvas"));
+  status.remove();
+} catch (error) {
+  status.textContent = String(error);
+  throw error;
+}
+</script>
+</html>

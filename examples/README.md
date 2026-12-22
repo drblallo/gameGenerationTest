@@ -4,13 +4,14 @@ These folders are independent. Several define their own `Game` and `play`. Keep 
 
 | Question | Read first | Look for |
 | --- | --- | --- |
+| How do I pass a private screen? | [Private turns](hotseat/README.md) | Cover, confirmation and pixel tests |
 | How do I click a board square? | [Tic-tac-toe](tic_tac_toe/README.md) | Row and column bindings |
 | How do the tools fit together? | [Battleship](battleship/README.md) | A scripted prototype, hidden setup, fuzzer, UI and scoring |
 | How do I represent chance? | [Blackjack](blackjack/README.md) | Random turns and hidden cards |
 | How do I select a unit and give an order? | [Space Hulk](space_hulk/README.md) | Stateful selection and nested actions |
 | How does a larger project connect to an engine? | [Skirmish](skirmish/README.md) | Modular rules, CMake, Godot and Python |
 
-After setup, run `cmake --build build --target examples-check` from the repository root. This checks the five Rulebook entry points with the pinned compiler. Lines starting with `# RUN:` belong to upstream’s test runner. Use the commands in these guides locally.
+After setup, run `cmake --build build --target examples-check` from the repository root. This checks the five Rulebook entry points with the pinned compiler and runs the local hotseat privacy test. Lines starting with `# RUN:` belong to upstream’s test runner. Use the commands in these guides locally.
 
 ## Source and licenses
 

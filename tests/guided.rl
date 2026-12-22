@@ -29,6 +29,10 @@ fun check_moves(Game g, Vector<AnyGameAction> legal):
     assert(count == legal.size(), "Unexpected legal action count")
 
 fun walk(Vector<Byte> input, Bool audit) -> Game:
+    let trace : Trace<AnyGameAction>
+    return walk(input, audit, trace)
+
+fun walk(Vector<Byte> input, Bool audit, Trace<AnyGameAction> trace) -> Game:
     let g = play()
     let cache : ActionGroupCache<ResumptionGameAction, AnyGameAction>
     let pos = 0
@@ -58,6 +62,8 @@ fun walk(Vector<Byte> input, Bool audit) -> Game:
             pos = pos + 1
             capacity = capacity * 256
         let before = g
-        apply(legal.get(index % legal.size()), g)
+        ref move = legal.get(index % legal.size())
+        trace.record(g, move)
+        apply(move, g)
         check_transition(before, g)
     return g
