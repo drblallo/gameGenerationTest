@@ -1,6 +1,6 @@
 # Design decisions
 
-Record agreed interpretations here and reflect the final rule in [the brief](../rules/game.md). Keep open questions separate from confirmed rules.
+Record agreed interpretations here and reflect the final rule in [the brief](brief.md) and in [the rules for players](../rules/game.md). Keep open questions separate from confirmed rules.
 
 | Rule or question | Decision and reason | Confirmed by | Test |
 | --- | --- | --- | --- |

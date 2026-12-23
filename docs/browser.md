@@ -22,8 +22,11 @@ and `ui/canvas_entry.rl`. It compiles the same game with `learn.rl` to a
 JavaScript wrapper and a WebAssembly object. Emscripten links that object
 with [Rulebook's runtime](../web/runtime/Runtime.c) and supplies memory,
 allocation, standard C functions and startup. The script also copies the
-canvas library. Keep these outputs together. Copy any picture assets to
-the matching relative paths under `build/web/`.
+canvas library, and the pictures in `images/`. Keep these outputs together.
+
+This is a page for yourself. The Rulebook website makes its own from the
+same files, and doesn't need Emscripten. See
+[Put it on the website](../README.md#put-it-on-the-website).
 
 [index.html](../web/index.html) awaits `rl.load(factory)` before calling
 `rl.play()`. The Emscripten factory runs the module constructors. Skipping

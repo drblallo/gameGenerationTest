@@ -1,8 +1,43 @@
 import game
 import ui.scene
 
-using Lights = Field<"lights", Label<Text{prefix: "Lights remaining: "}>>
-using Turn = Field<"player", Label<Text{prefix: "Player (winner at zero): "}>>
+# The pictures are in images/. Both the website and `play` look for them there.
+const HUNG = 7
+
+cls Lights:
+    BInt<0, 2>[7] burning
+
+fun string_of_lights(Game game) -> Lights:
+    let lights : Lights
+    let i = 0
+    while i != HUNG:
+        lights.burning[i].value = int(i < game.lights.value)
+        i = i + 1
+    return lights
+
+fun light_x(Game game, Int light) -> Int:
+    return 40 + (light * 60)
+
+# The string hangs lowest in the middle.
+fun light_y(Game game, Int light) -> Int:
+    let off = light - 3
+    return 64 - (off * off * 3)
+
+fun status(Game game) -> String:
+    let player = "Player "s + to_string(game.player.value + 1)
+    if game.is_done():
+        return player + " wins"s
+    return player + ", take one or two of the "s + to_string(game.lights.value) + " lights"s
+
+map button_face:
+    GameTake -> Field<"amount", Label<Text{prefix: "Take "}>>
 
 map to_scene:
-    Game -> Column<Lights, Turn, ActionButtons<GameTake>>
+    Game -> Column<
+        Computed<status, Label<Text{}>>,
+        Layers<
+            Picture<"string.png", 440, 110>,
+            Computed<string_of_lights, Field<"burning", Placed<light_x, light_y, PictureOf<"light_{}.png", 50, 60>>>>
+        >,
+        ActionButtons<GameTake>
+    >

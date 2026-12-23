@@ -3,14 +3,14 @@ from pathlib import Path
 
 import pygame
 from rlc import compile, generate_module, stdlib_file
-from rlc.pygame_ui import Context, Theme, dispatch, draw, window_size
+from rlc.pygame_ui import Context, Pictures, Theme, dispatch, draw, window_size
 
 src = Path(__file__).resolve().parents[1] / "src"
 ui = str(src / "ui.rl")
 entry = stdlib_file("ui/pygame_entry.rl")
 root = generate_module("panel", [ui, entry], "emit_ui", rlc_includes=[str(src)]).build()
 pygame.font.init()
-ctx = Context(Theme())
+ctx = Context(Theme(), pictures=Pictures(str(src.parent / "images")))
 
 with compile([ui], rlc_includes=[str(src)]) as program:
     state = program.start()

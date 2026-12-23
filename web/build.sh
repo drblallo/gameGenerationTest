@@ -11,3 +11,4 @@ emcc "$out/game.o" web/runtime/Runtime.c -Iweb/runtime --no-entry -o "$out/modul
   -sMODULARIZE -sEXPORT_ES6 -sALLOW_MEMORY_GROWTH -sEXPORT_ALL -Wl,--export-all \
   -sEXPORTED_FUNCTIONS=_malloc,_free -sEXPORTED_RUNTIME_METHODS=HEAPU8
 cp "$stdlib/ui/canvas/base.mjs" web/index.html "$out/"
+if [ -d images ]; then cp -r images/. "$out/"; fi

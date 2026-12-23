@@ -15,11 +15,12 @@ enable_testing()
 rlc(game SHARED INPUT src/game.rl OUTPUT libgame.so INCLUDES src)
 add_custom_target(simulation ALL DEPENDS game)
 
-foreach(name IN ITEMS rules scoring drivers)
-  rlc_add_test(${name} INPUT tests/${name}.rl INCLUDES src tests)
+# The website has its own copy of the types in tools/site.
+foreach(name IN ITEMS rules scoring drivers bots experiments)
+  rlc_add_test(${name} INPUT tests/${name}.rl INCLUDES src tests tools/site)
 endforeach()
-add_custom_target(check COMMAND "${CMAKE_CTEST_COMMAND}" -R "^rules$" --output-on-failure
-  DEPENDS rules USES_TERMINAL)
+add_custom_target(check COMMAND "${CMAKE_CTEST_COMMAND}" -R "^(rules|bots|experiments)$" --output-on-failure
+  DEPENDS rules bots experiments USES_TERMINAL VERBATIM)
 add_custom_target(check-scores COMMAND "${CMAKE_CTEST_COMMAND}" -R "^scoring$" --output-on-failure
   DEPENDS scoring USES_TERMINAL)
 
@@ -43,10 +44,18 @@ endforeach()
 
 # The Python tools also launch rlc as a subprocess.
 set(tools "${CMAKE_COMMAND}" -E env "PATH=${bin}:$ENV{PATH}" "OMP_NUM_THREADS=1")
-rlc_add_pygame(play INPUT src/ui.rl INCLUDES src)
+# desk.rl adds the bots to the interface. Pictures come from images/, as on the website.
+rlc_add_pygame(desk INPUT tools/desk.rl INCLUDES src)
+set(show ${tools} rlc-pygame desk-pygame/wrapper.py --ui desk-pygame/ui.py
+  --assets "${CMAKE_CURRENT_SOURCE_DIR}/images" --move-every 0)
+add_custom_target(play COMMAND ${show} DEPENDS desk-files USES_TERMINAL VERBATIM)
+set(BOT expert CACHE STRING "The bot that play-bot plays against")
+add_custom_target(play-bot COMMAND ${show} --player "1=rl:bot_${BOT}" DEPENDS desk-files USES_TERMINAL VERBATIM)
 add_custom_target(preview
-  COMMAND "${CMAKE_COMMAND}" -E copy_if_different play.png preview.png
-  DEPENDS play-preview VERBATIM)
+  COMMAND ${CMAKE_COMMAND} -E env SDL_VIDEODRIVER=dummy ${show} --frames 2
+    --screenshot "${CMAKE_CURRENT_BINARY_DIR}/preview.png"
+  DEPENDS desk-files VERBATIM)
+add_custom_target(zip COMMAND "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tools/site.py" zip VERBATIM)
 add_custom_target(train
   DEPENDS check-scores
   COMMAND ${tools} bash -o pipefail -c "rlc-learn \"$@\" 2>&1 | tee train.log" train "${src}/training.rl" -i "${src}"

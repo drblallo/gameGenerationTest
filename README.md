@@ -2,23 +2,25 @@
 
 Write the rules in your own words. Open this folder with a coding agent such as Codex and ask it to build the game. The agent uses Rulebook to implement and test the rules before drawing the first screen. You can play the result, ask for changes and train computer players to try it out.
 
+The result is also ready for the Rulebook website, where people play it online, bots play it and experiments measure it. This repository has the layout that the website reads.
+
 This is a workspace for **one game**. You supply the coding agent. Saving a document here does not send it to a model or start a background job.
 
 ## Start with your idea
 
-1. Replace the prompts in [rules/game.md](rules/game.md) with your game description. You can put supporting text and diagrams in `rules/` and link them from the brief. A sample turn helps more than a long list of terms.
+1. Replace the prompts in [docs/brief.md](docs/brief.md) with your game description. You can put your rulebook as a PDF in `rules/` and link it from the brief. A sample turn helps more than a long list of terms.
 2. Open the repository root in your coding agent. Give it the prompt below. If it doesn't automatically read `AGENTS.md`, attach [the instructions](AGENTS.md).
 3. Answer questions about decisions that change gameplay. Ask for a playable version before investing time in training.
 
-> Read AGENTS.md and rules/game.md. Set up the local tools. Explain one turn back to me and ask about any missing rules. Replace the starter with my game. Implement and test the simulation, fuzz it, then build a playable interface. Show me how to play and what you checked.
+> Read AGENTS.md and docs/brief.md. Set up the local tools. Explain one turn back to me and ask about any missing rules. Replace the starter with my game. Implement and test the simulation, fuzz it, then build a playable interface. Add a bot and experiments for the website. Show me how to play and what you checked.
 
 For a revision, try “Let players spend their last two coins to move again. Update the rules and tests, try to find an infinite turn, and show me what changes on screen.”
 
 ## Try the starter
 
-**Last Lantern** is a two-player game you can run before writing a brief. Start with seven lights. Take one or two on each turn. Whoever takes the last light wins. Both players use the same screen. The player number at zero is the winner. Close the window and run again for a rematch.
+**Last Lantern** is a two-player game you can run before writing a brief. Start with seven lights. Take one or two on each turn. Whoever takes the last light wins. Both players use the same screen. Close the window and run again for a rematch.
 
-![Last Lantern with seven lights and two legal moves](docs/last-lantern.png)
+![Last Lantern with seven hanging lights and buttons for taking one or two](docs/last-lantern.png)
 
 ### Install once
 
@@ -52,7 +54,7 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | Command | What to look for |
 | --- | --- |
 | `cmake --build build --target game` | Compile the simulation alone into `build/libgame.so`. |
-| `cmake --build build --target check` | Play scripted turns and check the results with CTest. |
+| `cmake --build build --target check` | Play scripted turns, and test the bots and experiments, with CTest. |
 | `cmake --build build --target fuzz` | Run three complementary checks with 10,000 inputs each. See [Fuzz the rules](#fuzz-the-rules). |
 | `cmake --build build --target fuzz-report` | Measure the depth and coverage of saved inputs by mode. |
 | `cmake --build build --target serve` | [Play in a browser](docs/browser.md) with Emscripten. |
@@ -60,6 +62,8 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | `cmake --build build --target preview` | Render the opening screen without a desktop. |
 | `cmake --build build --target clicks` | Click generated controls and check the actual game state. |
 | `cmake --build build --target play` | Open the game for human players. |
+| `cmake --build build --target play-bot` | Play against the expert bot. |
+| `cmake --build build --target zip` | Pack the game for the website into `build/game.zip`. |
 | `cmake --build build --target check-scores` | Check player IDs and rewards for both winners before training. |
 | `cmake --build build --target train` | Train a player for 8,192 decisions. This replaces `build/agent.pt`. |
 | `cmake --build build --target evaluate` | Use that checkpoint for five games and inspect moves and scores in `build/games.log`. |
@@ -101,28 +105,56 @@ build/fuzz-legal-fuzzer build/crash-HASH
 
 Use `build/fuzz-raw-fuzzer` or `build/fuzz-audit-fuzzer` for the other modes. Raw inputs encode actions. Guided inputs select positions in the legal list, so a change to the order can change a replay. Ask the agent to turn the failing sequence into a permanent test before editing the rules.
 
-Rulebook 0.5.1 uses the Clang on your PATH to locate sanitizer libraries. If they are missing, install matching Clang and compiler-rt packages. To select a specific compiler, run `cmake -S . -B build -DRLC_CLANG=/absolute/path/to/clang`.
+Rulebook uses the Clang on your PATH to locate sanitizer libraries. If they are missing, install matching Clang and compiler-rt packages. To select a specific compiler, run `cmake -S . -B build -DRLC_CLANG=/absolute/path/to/clang`.
+
+## Put it on the website
+
+The website compiles the game, plays test games to find crashes and then lets people play it in their browser. It reads only these files, and ignores the rest of the repository:
+
+| File | What it is for | In this starter |
+| --- | --- | --- |
+| [src/game.rl](src/game.rl) | The rules. Required | `@classes` and `act play() -> Game` |
+| [src/training.rl](src/training.rl) | Whose turn it is and who won. Required | `get_num_players`, `get_current_player` and `score` |
+| [src/ui.rl](src/ui.rl) | How it looks. Without it, players see plain fields and buttons | Pictures, a computed line of text and buttons |
+| [src/bot.rl](src/bot.rl) | Computer players that people can choose for any seat | `bot_easy` and `bot_expert` |
+| [src/experiments.rl](src/experiments.rl) | Questions that thousands of test games answer | One for each of the four charts |
+| [rules/game.md](rules/game.md), and PDFs in `rules/` | “How to play”. The first paragraph introduces the game in lists | The rules of Last Lantern |
+| `images/` | PNG, JPEG and WebP pictures for `ui.rl` | The string and the lights |
+| `images/cover.png` | The picture in lists of games, 4:3 and at most 1 MB | A lit string |
+| Other `.rl` files in `src/` and `tests/` | Modules and tests. Kept with the code | |
+
+There are three ways to add it. Create the game under **Build** on the website first.
+
+1. **By hand.** Run `cmake --build build --target zip` and upload `build/game.zip`.
+2. **From GitHub.** Paste the address of your public copy of this repository. Import again after a push.
+3. **By your agent.** Make a key on the Build page and give your agent the prompt it shows. With the two lines from it in the terminal, this adds a version, waits, and prints the result or the build error:
+
+```bash
+python tools/site.py upload "Shorter games"
+```
+
+`python tools/site.py status` shows the newest version again, and `python tools/site.py download` gets its files as `build/latest.zip`. Keep the key out of Git. It can't play or make a version live: you do that on the website, where you also run the experiments.
+
+The types that experiments return are in [tools/site/experiment_types.rl](tools/site/experiment_types.rl), so that `check` can test them here. The website brings its own copy, so they aren't part of the zip. `/agents.md` on the website describes all of this for agents.
 
 ## Useful Rulebook techniques
 
-Press **A** in pygame to inspect legal moves, use `ActionButtons<GameTake>` to generate the starter's choices, and display a bounded counter directly with `Field<"lights", Label<Text{prefix: "Lights remaining: "}>>`. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
+Press **A** in pygame to inspect legal moves, and use `ActionButtons<GameTake>` to generate the starter's choices. `Computed<status, Label<Text{}>>` shows text made by a function, and `PictureOf<"light_{}.png", 50, 60>` chooses a picture by a number. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
 
-### Newer features on RLC master
+### More things the interface can do
 
-These features are available in the linked [RLC master build](https://github.com/drblallo/rlc/tree/e3507520916d876ff424097a735eb0c038bd4e45). Setup installs the latest compatible stable PyPI release each time. It may lag behind master. Start with the [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/ui/table/table_ui.rl) to see these features together.
+The [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/ui/table/table_ui.rl) shows these together. Read `.venv/lib/rlc/stdlib/ui/scene.rl` for all of them.
 
-- **Fit a hand or action bar on screen.** `Wrap<320, LegalButtons<GameTake>>` moves individual buttons to the next row after 320 pixels. It also wraps list items. Use `Style<Sizes{font: 24, face: "fonts/map.ttf", weight: bold}, kind>` to style a widget with a font from the assets directory.
-- **Rotate the table for each player.** `PlacedAt<seat_at, kind>` and `ActionSpotsAt<GameTake, token_at, kind>` use one function returning a class with `x` and `y` fields of type `Int` or `BInt`. Add a final `Int viewer` argument to positioning, `When` or `Computed` functions. A public viewer is `-1` and an all-seeing viewer is `-2`. Check visibility before returning private text. Use `--hotseat` with `get_current_player(Game)` for a handoff screen.
-- **Show a computed list.** `Computed<marks, List<Field<"number", Label<Text{}>>>>` reads each number from the returned collection. Bind clicks to the UI widgets. For pieces sharing a pixel, `Placed<x, y, StackAtPoint, kind>` draws later pieces on top.
-- **Reuse a bot on desktop and web.** Define `fun choose(Game game, Int player, Int random) -> AnyGameAction` in the UI or an imported file. Return a legal action. Try moves on the supplied game copy, which includes every player's secrets. Restrict the bot to information its seat can know. Run `rlc-pygame game_ui.rl --player 1=rl:choose --seed 42` or pass `{players: {1: "rl:choose"}}` as the fourth argument to canvas `run`. See the [UI guide](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/docs/pygame_ui.md).
-- **Replay a position from Python.** Save `data = state.as_byte_vector()`, create `other = program.start()`, then check `other.load_byte_vector(data)` before continuing. A failed load leaves the state unchanged. The [save and restore test](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/wrappers/python_save_restore.rl) also covers files and text.
-
-**Arithmetic compatibility.** Write `(24 / 6) / 2` for 2 on both versions. Unparenthesized chains of `*`, `/` and `%` group from the right in 0.5.1 and from the left on master. Check board indexing and random choices before replaying old games.
+- **Fit a hand or action bar on screen.** `Wrap<320, LegalButtons<GameTake>>` moves buttons to the next row after 320 pixels, and wraps list items too. `Style<Sizes{font: 24, weight: bold}, kind>` styles a widget.
+- **Rotate the table for each player.** `PlacedAt<seat_at, kind>` and `ActionSpotsAt<GameTake, token_at, kind>` use one function that returns a class with `x` and `y`. Add a final `Int viewer` argument to positioning, `When` or `Computed` functions. A public viewer is `-1` and an all-seeing viewer is `-2`. Check visibility before returning private text.
+- **Show a computed list.** `Computed<marks, List<Field<"number", Label<Text{}>>>>` reads each number from the returned collection. For pieces sharing a pixel, `Placed<x, y, StackAtPoint, kind>` draws later pieces on top.
+- **Play against a bot.** `cmake --build build --target play-bot` uses the same `src/bot.rl` as the website. Choose another one with `cmake -S . -B build -DBOT=easy`.
+- **Replay a position from Python.** Save `data = state.as_byte_vector()`, create `other = program.start()`, then check `other.load_byte_vector(data)` before continuing. A failed load leaves the state unchanged.
 
 ## Where things live
 
-- [Designer brief](rules/game.md) · [Decisions](docs/decisions.md) · [Implementation status](docs/implementation.md)
-- [Rules](src/game.rl) · [Tests](tests/rules.rl) · [Fuzzer](tests/fuzz.rl) · [Interface](src/ui.rl) · [Training](src/training.rl)
-- [Local examples including Skirmish](examples/README.md) · [Rulebook 0.5.1 source guide](docs/rulebook-reference.md)
+- [Designer brief](docs/brief.md) · [Rules for players](rules/game.md) · [Decisions](docs/decisions.md) · [Implementation status](docs/implementation.md)
+- [Rules](src/game.rl) · [Tests](tests/rules.rl) · [Fuzzer](tests/fuzz.rl) · [Interface](src/ui.rl) · [Bots](src/bot.rl) · [Experiments](src/experiments.rl) · [Turns and scores](src/training.rl)
+- [Local examples including Skirmish](examples/README.md) · [Rulebook source guide](docs/rulebook-reference.md)
 
-Keep original art in `assets/`. The local environment, build products, crash inputs and checkpoints are ignored by Git. Copy valuable replays to `tests/` and describe what they demonstrate before cleaning a build.
+Keep pictures in `images/`. The local environment, build products, crash inputs and checkpoints are ignored by Git. Copy valuable replays to `tests/` and describe what they demonstrate before cleaning a build.
