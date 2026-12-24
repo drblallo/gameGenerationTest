@@ -60,3 +60,41 @@ cls Scatterplot:
     fun add(Float x, Float y):
         self.xs.append(x)
         self.ys.append(y)
+
+# How often each choice wins. Add every player who made a choice, and those who lost too.
+cls WinRate:
+    Vector<String> choices
+    # 1.0 for a win, 0.0 for a loss
+    Vector<Float> wins
+    # What is counted. "times" if it is empty.
+    String unit
+
+    fun add(String choice, Bool won):
+        self.add(choice, float(int(won)))
+
+    # For shared wins, such as 0.5 for a tie of two
+    fun add(String choice, Float share):
+        self.choices.append(choice)
+        self.wins.append(share)
+
+# How something changes, such as the points in each round. Every name is a line, and there can be 6. The chart shows the
+# average of all values that a line has at the same x.
+cls Lines:
+    Vector<String> names
+    Vector<Float> xs
+    Vector<Float> ys
+    String x_label
+    String y_label
+    # What is counted. "games" if it is empty.
+    String unit
+
+    fun add(String line, Float x, Float y):
+        self.names.append(line)
+        self.xs.append(x)
+        self.ys.append(y)
+
+    fun add(String line, Int x, Int y):
+        self.add(line, float(x), float(y))
+
+    fun add(String line, Int x, Float y):
+        self.add(line, float(x), y)
