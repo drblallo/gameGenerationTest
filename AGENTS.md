@@ -69,6 +69,72 @@ When training is requested, run `train` then `evaluate` separately. Preserve val
 - A custom `init` takes responsibility for all fields, including containers that need initialization. Prefer the default initializer unless you need different values.
 - The tests in this repository have `main` entry points. Run their CMake targets. `rlc-test` discovers Boolean test functions by naming convention, so its successful exit alone does not establish that these tests ran.
 
+### Traps in larger games
+
+Found while building a game with 17 kinds of moves. Copy the patterns.
+
+**Everything is passed by reference, numbers too.** A function that counts its argument down also changes the variable of
+whoever called it. That can even be the value inside a recorded move, and then the match can't be replayed. Copy first:
+
+```
+fun count(Int n) -> Int:
+    let left = n
+    while left != 0:
+        left = left - 1
+    return 0
+```
+
+**Bots have to ask with `can`.** Check every move right before returning it, as in `can g.take(move.amount)`, and have a
+move left that is always legal. A bot that only thinks a move is legal makes the build fail.
+
+**Every optional loop needs a limit.** If players may offer trades or change their mind for ever, random test games never
+end, and bots can get stuck. Count the offers in a turn, and end the game after a number of rounds that no real game reaches.
+
+**A button of `ActionButtons` picks one argument.** For a move with several, such as "2 clay for 1 tin", use one enum whose
+members carry the numbers, or ask in several moves:
+
+```
+enum Deal:
+    one_for_one:
+        Int gives = 1
+        Int wants = 1
+    two_for_one:
+        Int gives = 2
+        Int wants = 1
+```
+
+Then `act offer(Deal deal) { deal.gives() <= gold }` is a move with one button for each deal.
+
+**`BInt` with other bounds is another type.** `frm bid : BInt<0, 11>` can't take a `BInt<1, 11>` with `bid = to`. Write
+`bid.value = to.value`. The upper end is left out, so an amount up to 10 needs 11.
+
+**Split a large game into phases.** Each one is an action function of its own. It gets what it changes as `ctx`:
+
+```
+act auction(ctx Int gold, ctx Int player) -> Auction:
+    frm bid : BInt<0, 11>
+    act raise_bid(BInt<1, 11> to) { to.value > bid.value, to.value <= gold }
+    bid.value = to.value
+    gold = gold - bid.value
+    player = 1 - player
+
+@classes
+act play() -> Game:
+    frm gold = 10
+    frm player = 0
+    subaction*(gold, player) first = auction(gold, player)
+```
+
+Name the `ctx` values twice, after `subaction*` and in the call. Without the first, the phase's moves are missing from the
+game, and the error only says that there is no function `raise_bid(Game)`. Give every use its own name, such as `first`.
+
+**Clear what the screen asks for.** If a field such as `asked` holds the current question, set it again at the start of
+every phase and after the last one. Otherwise the old question stays on the screen.
+
+**Play whole games in your tests.** Let the bots play many games, `assert(can apply(move, g))` before every move, and
+apply the same list of moves again to a new `play()`. Both games have to end in the same position. This finds most of the
+above before you upload.
+
 ### Privacy and tooling
 
 - Test prompts, progress text, bluff timing, animation length and the number or duration of bot steps. They can disclose private state even if observations match. Compare rendered pixels after varying one secret. See [private turns](examples/hotseat/README.md).
