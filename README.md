@@ -117,7 +117,7 @@ The website compiles the game, plays test games to find crashes and then lets pe
 | [src/training.rl](src/training.rl) | Whose turn it is and who won. Required | `get_num_players`, `get_current_player` and `score` |
 | [src/ui.rl](src/ui.rl) | How it looks. Without it, players see plain fields and buttons | Pictures, a computed line of text and buttons |
 | [src/bot.rl](src/bot.rl) | Computer players that people can choose for any seat | `bot_easy` and `bot_expert` |
-| [src/experiments.rl](src/experiments.rl) | Questions that thousands of test games answer | One for each of the four charts |
+| [src/experiments.rl](src/experiments.rl) | Questions that thousands of test games answer | One for each of the first four charts, and `configure_fewer_lights`, another start for test games |
 | [rules/game.md](rules/game.md), and PDFs in `rules/` | “How to play”. The first paragraph introduces the game in lists | The rules of Last Lantern |
 | `images/` | PNG, JPEG and WebP pictures for `ui.rl` | The string and the lights |
 | `images/cover.png` | The picture in lists of games, 4:3 and at most 1 MB | A lit string |

@@ -1,12 +1,13 @@
 import game
 import experiment_types
+import rng
 
 # Questions about the game. Bots play thousands of games on the website, and it calls each function once per finished game.
 # A function returns what it counted in that one game, and the website adds everything up. The type decides the chart.
 
 # Does going first help?
 # Try it with two expert bots, and then with two easy ones.
-fun experiment_first_player(Game g, Vector<AnyGameAction> moves) -> Percentage:
+fun experiment_first_player(Game g, Vector<AnyGameAction> moves, Game start) -> Percentage:
     let result : Percentage
     if g.player.value == 0:
         result.add("First player"s)
@@ -23,11 +24,11 @@ fun experiment_length(Game g, Vector<AnyGameAction> moves) -> Distribution:
 
 # Which moves are made when?
 # From left to right, one to seven lights were left. The upper row is taking one, and the lower row taking two.
-fun experiment_moves(Game g, Vector<AnyGameAction> moves) -> Heatmap:
+fun experiment_moves(Game g, Vector<AnyGameAction> moves, Game start) -> Heatmap:
     let result : Heatmap
     result.width = 7
     result.height = 2
-    let now = play()
+    let now = start
     let i = 0
     while i != moves.size():
         let move = moves.get(i)
@@ -53,3 +54,10 @@ fun experiment_early_grab(Game g, Vector<AnyGameAction> moves) -> Scatterplot:
         i = i + 2
     result.add(float(taken), float(int(g.player.value == 0)))
     return result
+
+# One to three lights fewer
+# Another start for the test games, to see whether the number of lights decides who wins. Real matches start as always.
+fun configure_fewer_lights(RNG rng) -> Game:
+    let g = play()
+    g.lights.value = g.lights.value - rng.randint(1, 4)
+    return g
