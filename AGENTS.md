@@ -64,10 +64,10 @@ When training is requested, run `train` then `evaluate` separately. Preserve val
 - `actions` is a keyword, so it can't name a variable or an argument. The starter uses `moves`.
 - Text literals need an `s` where a `String` is expected, as in `result.add("Tie"s)`.
 - Releases before 0.5.3 group chains of `*`, `/` and `%` from the right. Upgrade, or parenthesize them.
-- `Placed` lays pieces at identical coordinates side by side. Add `StackAtPoint` to draw them on top of each other.
+- `Placed` lays pieces at identical coordinates side by side. `Stacked<Placed<x, y, kind>>` draws them on top of each other.
 - If a computed list shows wrong values or can't be clicked, note that a collection under `Computed` can inherit an unrelated game path. Render a real array of slots and compute each slot’s label or picture individually. For a small summary, compute one string instead.
 
-- Look in the installed standard library first. Read `action.rl` for legal moves and `ui/scene.rl` for available widgets. Prefer the installed widgets for pictures, positioned pieces and legal actions when available. For a genuinely new widget, start with the `widget_of` examples in the [UI guide](https://github.com/drblallo/rlc/blob/master/docs/pygame_ui.md). Check which backends it supports before relying on it.
+- Look in the installed standard library first. Read `action.rl` for legal moves and `ui/drawable.rl` for available widgets, each with an example. `import ui.scene` gives you all of them. Many names changed in 0.5.5, such as `Style` to `WithSizes` and `map button_face` to `map button_content`. A map with an old name compiles, and is ignored. Prefer the installed widgets for pictures, positioned pieces and legal actions when available. For a genuinely new widget, start with [Your own widget](https://github.com/drblallo/rlc/blob/master/docs/sphinx_doc/interface-details.md#your-own-widget). Check which backends it supports before relying on it.
 - Enum members can carry data. For example, put `Int cost = 3` under a member and read `card.cost()`. Compare enum values via `.value` unless the type supplies equality.
 - For fixed arrays, an index loop works across releases. A function can construct a table for `const TABLE = make_table()`. Keep the table length beside its definition.
 - A custom `init` takes responsibility for all fields, including containers that need initialization. Prefer the default initializer unless you need different values.

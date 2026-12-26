@@ -13,7 +13,7 @@ fun decode_moves(Vector<Byte> input, Game initial, Trace<AnyGameAction> trace) -
     check_state(g)
     let move : AnyGameAction
     let pos = 0
-    while pos + 8 <= input.size() and !g.is_done():
+    while pos < input.size() and !g.is_done():
         let start = pos
         if from_byte_vector(move, input, pos):
             if can apply(move, g):

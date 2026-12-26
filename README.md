@@ -89,7 +89,7 @@ The default budget is **30,000 inputs** across the modes. An input may cover onl
 
 ### How far did the fuzzer get?
 
-The default input limit is 1,024 bytes. Raw actions need at least eight bytes each, so even a perfect input can fit at most 128. For long setups, increase `FUZZ_MAX_LEN` or implement `after_setup()` in [invariants.rl](tests/invariants.rl) and run `cmake --build build --target fuzz-setup`. The starter takes one light before decoding the input. Keep the normal starting position covered too.
+The default input limit is 1,024 bytes. A raw action takes one byte for its kind, and more for its arguments. For long setups, increase `FUZZ_MAX_LEN` or implement `after_setup()` in [invariants.rl](tests/invariants.rl) and run `cmake --build build --target fuzz-setup`. The starter takes one light before decoding the input. Keep the normal starting position covered too.
 
 Find `cov:` on each libFuzzer `DONE` line. It counts coverage across the entire binary, including the driver. Compare runs of the same binary. A higher audit number alone cannot establish that it went deeper.
 
@@ -143,11 +143,11 @@ Press **A** in pygame to inspect legal moves, and use `ActionButtons<GameTake>` 
 
 ### More things the interface can do
 
-The [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/ui/table/table_ui.rl) shows these together. Read `.venv/lib/rlc/stdlib/ui/scene.rl` for all of them.
+The [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff424097a735eb0c038bd4e45/tool/rlc/test/ui/table/table_ui.rl) shows these together. Read `.venv/lib/rlc/stdlib/ui/drawable.rl` for all of them.
 
-- **Fit a hand or action bar on screen.** `Wrap<320, LegalButtons<GameTake>>` moves buttons to the next row after 320 pixels, and wraps list items too. `Style<Sizes{font: 24, weight: bold}, kind>` styles a widget.
+- **Fit a hand or action bar on screen.** `Wrap<320, LegalButtons<GameTake>>` moves buttons to the next row after 320 pixels, and wraps list items too. `WithSizes<Sizes{font: 24, weight: bold}, kind>` styles a widget.
 - **Rotate the table for each player.** `PlacedAt<seat_at, kind>` and `ActionSpotsAt<GameTake, token_at, kind>` use one function that returns a class with `x` and `y`. Add a final `Int viewer` argument to positioning, `When` or `Computed` functions. A public viewer is `-1` and an all-seeing viewer is `-2`. Check visibility before returning private text.
-- **Show a computed list.** `Computed<marks, List<Field<"number", Label<Text{}>>>>` reads each number from the returned collection. For pieces sharing a pixel, `Placed<x, y, StackAtPoint, kind>` draws later pieces on top.
+- **Show a computed list.** `Computed<marks, List<Field<"number", Label<Text{}>>>>` reads each number from the returned collection. For pieces sharing a pixel, `Stacked<Placed<x, y, kind>>` draws later pieces on top.
 - **Play against a bot.** `cmake --build build --target play-bot` uses the same `src/bot.rl` as the website. Choose another one with `cmake -S . -B build -DBOT=easy`.
 - **Replay a position from Python.** Save `data = state.as_byte_vector()`, create `other = program.start()`, then check `other.load_byte_vector(data)` before continuing. A failed load leaves the state unchanged.
 

@@ -29,7 +29,7 @@ fun status(Game game) -> String:
         return player + " wins"s
     return player + ", take one or two of the "s + to_string(game.lights.value) + " lights"s
 
-map button_face:
+map button_content:
     GameTake -> Field<"amount", Label<Text{prefix: "Take "}>>
 
 map to_scene:
