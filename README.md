@@ -120,6 +120,7 @@ The website compiles the game, plays test games to find crashes and then lets pe
 | [src/bot.rl](src/bot.rl) | Computer players that people can choose for any seat | `bot_easy` and `bot_expert` |
 | [src/experiments.rl](src/experiments.rl) | Questions that thousands of test games answer | One for each of the first four charts, and `configure_fewer_lights`, another start for test games |
 | [rules/game.md](rules/game.md), and PDFs in `rules/` | “How to play”. The first paragraph introduces the game in lists | The rules of Last Lantern |
+| `rules/about.md` | What the page of the game shows in place of “How to play”. Its first line is the title. During a match, players still read `rules/game.md` | Not there |
 | `images/` | PNG, JPEG and WebP pictures for `ui.rl` | The string and the lights |
 | `images/cover.png` | The picture in lists of games, 4:3 and at most 1 MB | A lit string |
 | Other `.rl` files in `src/` and `tests/` | Modules and tests. Kept with the code | |
