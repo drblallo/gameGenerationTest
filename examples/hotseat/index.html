@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private turns</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: safe center; background: #eef1f4; font: 18px system-ui }
+/* always the same size, because the size of the table could tell something */
+#cover { width: 400px; height: 128px; display: grid; place-content: center; justify-items: center; background: #fafafa }
+[hidden] { display: none !important }
+</style>
+<p id="status">Loading game…</p>
+<div id="cover" hidden><p id="whom"></p><button id="ready">Ready</button></div>
+<canvas aria-label="Game board" hidden></canvas>
+<script type="module">
+import load from "./load.mjs";
+import {build} from "./ui.mjs";
+import {currentPlayer, gameState, run} from "./base.mjs";
+
+const [status, cover, whom, ready, canvas] =
+  ["#status", "#cover", "#whom", "#ready", "canvas"].map((name) => document.querySelector(name));
+const rl = await load();
+const state = gameState(rl, rl.play());
+const view = run(build, state, canvas);
+// who confirmed to be looking, which is not always who has the turn
+let confirmed = null;
+
+function show() {
+  const seat = currentPlayer(state);
+  if (seat !== confirmed) confirmed = null;
+  const covered = seat !== null && confirmed === null;
+  view.viewer = confirmed;
+  // The table is drawn again for the new viewer before anybody sees it. For nobody, all cards are face down.
+  view.redraw();
+  whom.textContent = covered ? `Pass the screen to player ${seat}` : "";
+  cover.hidden = !covered;
+  canvas.hidden = covered;
+}
+
+ready.addEventListener("click", () => {
+  confirmed = currentPlayer(state);
+  show();
+});
+// Cover the table before a move changes it, so that not even one frame shows the next player's cards.
+state.before_step = () => {
+  canvas.hidden = true;
+  queueMicrotask(show);
+};
+show();
+status.remove();
+window.table = {rl, state, view, show};
+</script>
+</html>

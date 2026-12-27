@@ -18,7 +18,7 @@ For a revision, try “Let players spend their last two coins to move again. Upd
 
 ## Try the starter
 
-**Last Lantern** is a two-player game you can run before writing a brief. Start with seven lights. Take one or two on each turn. Whoever takes the last light wins. Both players use the same screen. Close the window and run again for a rematch.
+**Last Lantern** is a two-player game you can run before writing a brief. Start with seven lights. Take one or two on each turn. Whoever takes the last light wins. Both players use the same screen. Reload the page for a rematch.
 
 ![Last Lantern with seven hanging lights and buttons for taking one or two](docs/last-lantern.png)
 
@@ -36,6 +36,7 @@ source .venv/bin/activate
 python -m pip install torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
 python -m pip install --upgrade -r requirements.txt
 python -m pip check
+playwright install --with-deps chromium
 cmake -S . -B build -G Ninja
 cmake --build build
 cmake --build build --target play
@@ -43,7 +44,7 @@ cmake --build build --target play
 
 If the PyTorch CPU index is blocked, replace the torch installation command with `python -m pip install torch` from PyPI. That build can be much larger. Another developer reported success with Python 3.13 and PyPI torch. The tested configuration here uses Python 3.12.
 
-In each new terminal, run `source .venv/bin/activate` first. On a machine without a display use `preview` in place of `play` and open `build/preview.png`.
+In each new terminal, run `source .venv/bin/activate` first. The game opens in your browser. On a machine without a display use `preview` in place of `play` and open `build/preview.png`. If you have Chromium or Chrome already, you can skip `playwright install` and set `BROWSER_PATH` to it.
 
 When upgrading an existing checkout, rerun `python -m pip install --upgrade -r requirements.txt` and `cmake -S . -B build` inside the activated environment.
 
@@ -57,10 +58,10 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | `cmake --build build --target check` | Play scripted turns, and test the bots and experiments, with CTest. |
 | `cmake --build build --target fuzz` | Run three complementary checks with 10,000 inputs each. See [Fuzz the rules](#fuzz-the-rules). |
 | `cmake --build build --target fuzz-report` | Measure the depth and coverage of saved inputs by mode. |
-| `cmake --build build --target serve` | [Play in a browser](docs/browser.md) with Emscripten. |
+| `cmake --build build --target web` | Build [the page of the game](docs/browser.md) in `build/web`. |
 | `cmake --build build --target hotseat` | Try the [private turns example](examples/hotseat/README.md). |
-| `cmake --build build --target preview` | Render the opening screen without a desktop. |
-| `cmake --build build --target clicks` | Click generated controls and check the actual game state. |
+| `cmake --build build --target preview` | Take a picture of the opening screen, also without a display. |
+| `cmake --build build --target clicks` | Play the page with the mouse in a real browser, and check the game after each click. |
 | `cmake --build build --target play` | Open the game for human players. |
 | `cmake --build build --target play-bot` | Play against the expert bot. |
 | `cmake --build build --target zip` | Pack the game for the website into `build/game.zip`. |
@@ -133,13 +134,15 @@ There are three ways to add it. Create the game under **Build** on the website f
 python tools/site.py upload "Shorter games"
 ```
 
-`python tools/site.py status` shows the newest version again, and `python tools/site.py download` gets its files as `build/latest.zip`. Keep the key out of Git. It can't play or make a version live: you do that on the website, where you also run the experiments.
+`python tools/site.py status` shows the newest version again, and `python tools/site.py download` gets its files as `build/latest.zip`. Keep the key out of Git. It can't play or delete anything: you do that on the website, where you also run the experiments.
+
+`python tools/site.py set` shows which version players get, and the settings of the game. `python tools/site.py set live=3` publishes version 3, and `share_code=on` lets everybody download its code. That only works if you allow agents to publish, when you create the game or in its Settings on the website, and your agent only does it when you ask it to.
 
 The types that experiments return are in [tools/site/experiment_types.rl](tools/site/experiment_types.rl), so that `check` can test them here. The website brings its own copy, so they aren't part of the zip. `/agents.md` on the website describes all of this for agents.
 
 ## Useful Rulebook techniques
 
-Press **A** in pygame to inspect legal moves, and use `ActionButtons<GameTake>` to generate the starter's choices. `Computed<status, Label<Text{}>>` shows text made by a function, and `PictureOf<"light_{}.png", 50, 60>` chooses a picture by a number. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
+Press **A** in the browser to inspect legal moves, and use `ActionButtons<GameTake>` to generate the starter's choices. `Computed<status, Label<Text{}>>` shows text made by a function, and `PictureOf<"light_{}.png", 50, 60>` chooses a picture by a number. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
 
 ### More things the interface can do
 

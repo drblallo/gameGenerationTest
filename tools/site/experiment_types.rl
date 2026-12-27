@@ -30,14 +30,29 @@ cls Distribution:
     fun add(Int value):
         self.values.append(float(value))
 
-# How often each square of a board is used. Column 0, row 0 is at the top left, and there can be 50 of each.
+# What a Heatmap is made of
+enum HeatmapCells:
+    squares
+    # With a corner at the top. Rows 1, 3, 5 and so on are half a hex further right.
+    hexes
+    # With an edge at the top. Columns 1, 3, 5 and so on are half a hex lower.
+    flat_hexes
+    # Column 0, row 0 points up, and its neighbours point down.
+    triangles
+
+# How often each cell of a board is used. Column 0, row 0 is at the top left, and there can be 50 of each. Counts can be
+# below zero, such as the points that a cell cost. Then the chart shows the average of a game.
 cls Heatmap:
     Vector<Int> columns
     Vector<Int> rows
     Vector<Float> counts
-    # The size of the board, always needed. Squares that nobody uses show too.
+    # The size of the board, always needed. Cells that nobody uses show too.
     Int width
     Int height
+    # Such as HeatmapCells::hexes. Squares if you leave it out.
+    HeatmapCells cells
+    Vector<Int> missing_columns
+    Vector<Int> missing_rows
     # What is counted. "moves" if it is empty.
     String unit
 
@@ -48,6 +63,11 @@ cls Heatmap:
         self.columns.append(column)
         self.rows.append(row)
         self.counts.append(count)
+
+    # For a board that isn't a rectangle: there is no cell here.
+    fun leave_out(Int column, Int row):
+        self.missing_columns.append(column)
+        self.missing_rows.append(row)
 
 # Two numbers that may belong together. Games with about the same numbers share a dot.
 cls Scatterplot:

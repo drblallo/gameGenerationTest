@@ -1,31 +1,26 @@
-"""Exercise both generated buttons and the disabled state without a display."""
+"""Plays the starter with the mouse in a real browser, on the page that `web` builds."""
 from pathlib import Path
+import sys
 
-import pygame
-from rlc import compile, generate_module, stdlib_file
-from rlc.pygame_ui import Context, Pictures, Theme, dispatch, draw, window_size
+root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / "tools"))
+from browser import click, game_page
 
-src = Path(__file__).resolve().parents[1] / "src"
-ui = str(src / "ui.rl")
-entry = stdlib_file("ui/pygame_entry.rl")
-root = generate_module("panel", [ui, entry], "emit_ui", rlc_includes=[str(src)]).build()
-pygame.font.init()
-ctx = Context(Theme(), pictures=Pictures(str(src.parent / "images")))
+LIGHTS = "table.state.game.lights.value"
 
-with compile([ui], rlc_includes=[str(src)]) as program:
-    state = program.start()
-
-    def click(amount):
-        surface = pygame.Surface(window_size(root, state.state, ctx))
-        draw(surface, root, state.state, ctx, state)
-        target = ctx.targets[amount - 1]
-        event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=target.rect.center, button=1)
-        return dispatch(ctx, state, event)
-
+with game_page(sys.argv[1]) as page:
+    take_one, take_two = 0, 1
     for remaining in (5, 3, 1):
-        assert click(2)
-        assert state.state.lights.value == remaining
-    assert not click(2)
-    assert state.state.lights.value == 1
-    assert click(1)
-    assert state.is_done() and state.state.player.value == 1
+        click(page, take_two)
+        assert page.evaluate(LIGHTS) == remaining
+    # disabled, because only one light is left
+    click(page, take_two)
+    assert page.evaluate(LIGHTS) == 1
+    click(page, take_one)
+    assert page.evaluate("table.state.is_done() && table.state.game.player.value === 1")
+
+with game_page(sys.argv[1], "?bot=expert&seat=1") as page:
+    click(page, 0)
+    page.wait_for_function(f"{LIGHTS} < 6")
+    assert page.evaluate("table.state.game.player.value") == 0
+print("The buttons work, and the bot answers.")

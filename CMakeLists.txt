@@ -44,17 +44,20 @@ endforeach()
 
 # The Python tools also launch rlc as a subprocess.
 set(tools "${CMAKE_COMMAND}" -E env "PATH=${bin}:$ENV{PATH}" "OMP_NUM_THREADS=1")
-# desk.rl adds the bots to the interface. Pictures come from images/, as on the website.
-rlc_add_pygame(desk INPUT tools/desk.rl INCLUDES src)
-set(show ${tools} rlc-pygame desk-pygame/wrapper.py --ui desk-pygame/ui.py
-  --assets "${CMAKE_CURRENT_SOURCE_DIR}/images" --move-every 0)
-add_custom_target(play COMMAND ${show} DEPENDS desk-files USES_TERMINAL VERBATIM)
+# The interface runs in a browser, like on the website. desk.rl adds the bots to it.
+set(web "${CMAKE_CURRENT_BINARY_DIR}/web")
+set(browser ${tools} "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tools/browser.py")
+function(page name out)
+  add_custom_target(${name} COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/web/build.sh" "${out}" ${ARGN}
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
+endfunction()
+page(web "${web}" tools/desk.rl web/index.html images)
+add_custom_target(play COMMAND ${browser} open "${web}" DEPENDS web USES_TERMINAL VERBATIM)
 set(BOT expert CACHE STRING "The bot that play-bot plays against")
-add_custom_target(play-bot COMMAND ${show} --player "1=rl:bot_${BOT}" DEPENDS desk-files USES_TERMINAL VERBATIM)
-add_custom_target(preview
-  COMMAND ${CMAKE_COMMAND} -E env SDL_VIDEODRIVER=dummy ${show} --frames 2
-    --screenshot "${CMAKE_CURRENT_BINARY_DIR}/preview.png"
-  DEPENDS desk-files VERBATIM)
+add_custom_target(play-bot COMMAND ${browser} open "${web}" "?bot=${BOT}&seat=1" DEPENDS web USES_TERMINAL VERBATIM)
+add_custom_target(preview COMMAND ${browser} picture "${web}" "${CMAKE_CURRENT_BINARY_DIR}/preview.png" DEPENDS web VERBATIM)
+add_custom_target(clicks COMMAND ${tools} "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tests/clicks.py" "${web}"
+  DEPENDS web VERBATIM)
 add_custom_target(zip COMMAND "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tools/site.py" zip VERBATIM)
 add_custom_target(train
   DEPENDS check-scores
@@ -77,27 +80,16 @@ foreach(entry IN ITEMS skirmish/src/full_game blackjack/black_jack battleship/bo
     VERBATIM)
 endforeach()
 
-add_custom_target(clicks
-  COMMAND ${tools} SDL_VIDEODRIVER=dummy "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tests/clicks.py"
-  VERBATIM)
-
-add_custom_target(web
-  COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/web/build.sh" "${CMAKE_CURRENT_BINARY_DIR}/web"
-  VERBATIM)
-add_custom_target(serve
-  COMMAND "${bin}/python" -m http.server 8000 --bind 127.0.0.1 --directory "${CMAKE_CURRENT_BINARY_DIR}/web"
-  DEPENDS web USES_TERMINAL VERBATIM)
-
 add_custom_target(fuzz-report
   COMMAND ${tools} "${bin}/python" tools/fuzz_report.py "${CMAKE_CURRENT_BINARY_DIR}"
     "${FUZZ_RUNS}" "${FUZZ_SEED}" "${FUZZ_MAX_LEN}" "${RLC_CLANG}"
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   DEPENDS check-drivers USES_TERMINAL VERBATIM)
 
-add_custom_target(hotseat
-  COMMAND ${tools} "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/examples/hotseat/play.py"
-  USES_TERMINAL VERBATIM)
+set(private "${CMAKE_CURRENT_BINARY_DIR}/hotseat")
+page(hotseat-page "${private}" examples/hotseat/cards.rl examples/hotseat/index.html)
+add_custom_target(hotseat COMMAND ${browser} open "${private}" DEPENDS hotseat-page USES_TERMINAL VERBATIM)
 add_custom_target(check-privacy
-  COMMAND ${tools} SDL_VIDEODRIVER=dummy "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/examples/hotseat/play.py" --check
-  VERBATIM)
+  COMMAND ${tools} "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/examples/hotseat/check.py" "${private}"
+  DEPENDS hotseat-page VERBATIM)
 add_dependencies(examples-check check-privacy)

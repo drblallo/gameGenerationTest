@@ -4,8 +4,10 @@
     python tools/site.py upload "Shorter games"   add a version, wait until it is built, and print the result
     python tools/site.py status                   the newest version, with the error if it failed
     python tools/site.py download                 build/latest.zip, the newest version on the website
+    python tools/site.py set                      which version is live, and the settings of the game
+    python tools/site.py set live=3 share_code=on  change them, if the designer allows agents to, and asks for it
 
-All but zip need the key of the game, which its designer makes on the game's Build page:
+All but zip need the key of the game, which its designer makes on the game's Settings:
 
     export RULEBOOK_KEY=rulebook_...
     export RULEBOOK_GAME=https://<website>/api/<you>/<game>
@@ -47,11 +49,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def ask(path, data=None):
+def ask(path, data=None, kind="application/zip"):
     key, game = os.environ.get("RULEBOOK_KEY"), os.environ.get("RULEBOOK_GAME")
     if not key or not game:
-        sys.exit("Set RULEBOOK_KEY and RULEBOOK_GAME first. The designer gets both on the game's Build page.")
-    request = urllib.request.Request(game.rstrip("/") + path, data, {"Authorization": f"Bearer {key}", "Content-Type": "application/zip"})
+        sys.exit("Set RULEBOOK_KEY and RULEBOOK_GAME first. The designer gets both in the game's Settings.")
+    request = urllib.request.Request(game.rstrip("/") + path, data, {"Authorization": f"Bearer {key}", "Content-Type": kind})
     try:
         with urllib.request.build_opener(NoRedirect).open(request, timeout=60) as answer:
             return answer.read()
@@ -61,7 +63,8 @@ def ask(path, data=None):
         sys.exit(f"The website can't be reached: {e}")
 
 
-def main(command="", title=""):
+def main(command="", *words):
+    title = words[0] if words else ""
     if command == "zip":
         print(make_zip())
     elif command == "upload":
@@ -81,9 +84,12 @@ def main(command="", title=""):
         out.parent.mkdir(exist_ok=True)
         out.write_bytes(data)
         print(out)
+    elif command == "set" and all("=" in word for word in words):
+        data = urllib.parse.urlencode(dict(word.split("=", 1) for word in words)).encode()
+        print(ask("/settings", data or None, "application/x-www-form-urlencoded").decode(), end="")
     else:
         sys.exit(__doc__)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:])
