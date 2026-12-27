@@ -43,7 +43,20 @@ Keep `get_num_players`, `get_current_player` and `score` in `src/training.rl`, a
 
 Write bots in `src/bot.rl` as `fun bot_NAME(Game g, Int player, Int luck) -> AnyGameAction`. They get a copy of the game, so they can try moves on it. That copy also has what is hidden from their player, so don't look at it. Return a legal move in every position, quickly: one answer has about a second on the website. Leave `luck` out only for a bot that should always answer in the same way. The comment right above a bot tells people on the website what it does, in one or two plain sentences of up to 300 characters. Everybody can read it, even if the designer keeps the code private, so don't put notes for yourself there. Test each bot over whole games in `tests/bots.rl`, and offer `play-bot`.
 
-Write experiments in `src/experiments.rl` as `fun experiment_NAME(Game g, Vector<AnyGameAction> moves) -> TYPE`, one for each question of the designer. `TYPE` is `Percentage`, `Distribution`, `Heatmap`, `Scatterplot`, `WinRate` or `Lines` from [tools/site/experiment_types.rl](tools/site/experiment_types.rl). In a `WinRate`, add everybody who made a choice, and those who lost too. In `Lines`, add one value for each line and step in every game. A `Heatmap` can have hexes or triangles, as in `result.cells = HeatmapCells::hexes`, leave out cells that aren't on the board with `result.leave_out(column, row)`, and count below zero. The comment above a function is its title and description. Return only what happened in this one game, because the website adds up all games. An experiment that needs the first position takes it as a third argument, `Game start`, and copies it with `let now = start`. Check the numbers for one known game in `tests/experiments.rl`. The website finds bots and experiments by reading the text, so write each signature on one line, exactly like the starter's.
+Write experiments in `src/experiments.rl` as `fun experiment_NAME(Game g, Vector<AnyGameAction> moves) -> TYPE`, one for each question of the designer. `TYPE` is `Percentage`, `Distribution`, `Heatmap`, `PictureHeatmap`, `Scatterplot`, `WinRate` or `Lines` from [tools/site/experiment_types.rl](tools/site/experiment_types.rl). In a `WinRate`, add everybody who made a choice, and those who lost too. In `Lines`, add one value for each line and step in every game. The comment above a function is its title and description. Return only what happened in this one game, because the website adds up all games. An experiment that needs the first position takes it as a third argument, `Game start`, and copies it with `let now = start`. Check the numbers for one known game in `tests/experiments.rl`. The website finds bots and experiments by reading the text, so write each signature on one line, exactly like the starter's.
+
+A `Heatmap` is for boards of squares, hexes or triangles: set `result.cells = HeatmapCells::hexes`, and call `result.leave_out(column, row)` where there is no cell. For a board without regular cells, such as a map with regions, use a `PictureHeatmap`. It shows a file from `images/` with a glow on each spot:
+
+```
+result.picture = "map.webp"s
+result.width = 750
+result.height = 340
+result.radius = 30
+result.place(120, 80, "Gobi"s)
+result.add(120, 80)
+```
+
+Take the width and height that `src/ui.rl` draws the picture with. Then spots are where the pieces are, and both can call the same functions. `place` names a spot and shows it even if nobody uses it, so call it for all spots in every game. `add` counts one there. A radius of about half the distance between neighbours looks good. One experiment shows one picture, so write one for each map. Both kinds of heatmap can count below zero.
 
 For a question such as "what if one side starts richer", add another start for the test games to `src/experiments.rl`: `fun configure_NAME(RNG rng) -> Game`, with a title and description in the comment above. Take `play()`, change its fields or `apply` moves to it, and return it. `rng.randint(1, 3)` is 1 or 2, and the argument can be left out. Keep the position one that could happen, because the rules don't check it. The website runs only experiments with the third argument `Game start` from there. Real matches always begin with `play()`. There can be 10, with names of up to 30 characters. Play whole games from each one in `tests/experiments.rl`.
 

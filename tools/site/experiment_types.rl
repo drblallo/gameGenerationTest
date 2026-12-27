@@ -69,6 +69,37 @@ cls Heatmap:
         self.missing_columns.append(column)
         self.missing_rows.append(row)
 
+# How often each spot of a picture is used, such as the regions of a map. Counts can be below zero, as in a Heatmap.
+cls PictureHeatmap:
+    # A file in images/, such as "map.webp"
+    String picture
+    # The size that spots are measured in, always needed. Take the one that src/ui.rl draws the picture with, and then spots are
+    # where pieces are. 0, 0 is at the top left.
+    Int width
+    Int height
+    # How far a spot glows. Small if you leave it out.
+    Int radius
+    Vector<String> names
+    Vector<Int> xs
+    Vector<Int> ys
+    Vector<Float> counts
+    # What is counted. "moves" if it is empty.
+    String unit
+
+    # There is a spot here, and what it is called. It shows even if nobody uses it.
+    fun place(Int x, Int y, String name):
+        self.names.append(name)
+        self.xs.append(x)
+        self.ys.append(y)
+        self.counts.append(0.0)
+
+    fun add(Int x, Int y):
+        self.add(x, y, 1.0)
+
+    fun add(Int x, Int y, Float count):
+        self.place(x, y, ""s)
+        self.counts.back() = count
+
 # Two numbers that may belong together. Games with about the same numbers share a dot.
 cls Scatterplot:
     Vector<Float> xs

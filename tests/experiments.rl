@@ -27,6 +27,19 @@ fun check_configurations():
             g.take(amount)
         i = i + 1
 
+# How a heatmap on a picture is filled in. The starter has no map, so no experiment uses it yet.
+fun check_picture():
+    let map : PictureHeatmap
+    map.picture = "string.png"s
+    map.width = 440
+    map.height = 110
+    map.place(40, 55, "First light"s)
+    map.add(40, 55)
+    map.add(400, 55, -2.0)
+    assert(map.names.get(0) == "First light"s and map.counts.get(0) == 0.0, "A spot that nobody used yet")
+    assert(map.xs.get(1) == 40 and map.ys.get(1) == 55 and map.counts.get(1) == 1.0, "One there")
+    assert(map.xs.size() == 3 and map.counts.get(2) == -2.0, "Two less somewhere else")
+
 # One game: take two, one, one, two, one. The first player takes the last light.
 fun main() -> Int:
     let amounts : Vector<Int>
@@ -49,4 +62,5 @@ fun main() -> Int:
     let grab = experiment_early_grab(g, moves)
     assert(grab.xs.get(0) == 3.0 and grab.ys.get(0) == 1.0, "Three early lights, and a win")
     check_configurations()
+    check_picture()
     return 0
