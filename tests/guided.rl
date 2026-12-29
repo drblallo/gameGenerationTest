@@ -1,69 +1,46 @@
 import invariants
+import action
+import algorithms.equal
+import serialization.print
 
-# Use the action tag and every argument, even when display names coincide.
-fun same_move(AnyGameAction a, AnyGameAction b) -> Bool:
-    let left = as_byte_vector(a)
-    let right = as_byte_vector(b)
-    if left.size() != right.size():
-        return false
-    let i = 0
-    while i < left.size():
-        if left.get(i) != right.get(i):
-            return false
-        i = i + 1
-    return true
-
-# Compare the actual sets, independent of how each table orders moves.
+# Every move that the rules allow must be in the list for this phase, and no other.
 fun check_moves(Game g, Vector<AnyGameAction> legal):
     let action_type : AnyGameAction
-    let all_moves = enumerate(action_type)
     let count = 0
-    for move in all_moves:
+    for move in enumerate(action_type):
         if can apply(move, g):
             count = count + 1
             let found = false
             for candidate in legal:
-                if same_move(move, candidate):
+                if equal(move, candidate):
                     found = true
             assert(found, "Legal action missing from group")
     assert(count == legal.size(), "Unexpected legal action count")
 
-fun walk(Vector<Byte> input, Bool audit) -> Game:
-    let trace : Trace<AnyGameAction>
-    return walk(input, audit, trace)
-
-fun walk(Vector<Byte> input, Bool audit, Trace<AnyGameAction> trace) -> Game:
-    let g = play()
+# Plays the legal moves that the bytes pick, like the mode `legal`, and also checks the list of moves and each transition.
+fun walk(Game start, Vector<Byte> input, Bool printed) -> Game:
+    let g = start
     let cache : ActionGroupCache<ResumptionGameAction, AnyGameAction>
-    let pos = 0
-    check_state(g)
+    let position = 0
+    check(g)
     while true:
         ref choices = cache.get(g.resume_index)
         let legal : Vector<AnyGameAction>
         for move in choices:
             if can apply(move, g):
                 legal.append(move)
-        if audit:
-            check_moves(g, legal)
+        check_moves(g, legal)
         if g.is_done():
             assert(legal.size() == 0, "Move after game over")
             return g
         assert(legal.size() != 0, "No legal moves")
-        # A byte per turn for small games. Larger groups need more bits.
-        let index = 0
-        let capacity = 1
-        while capacity < legal.size() or capacity == 1:
-            if pos == input.size():
-                return g
-            let digit = int(input.get(pos))
-            if digit < 0:
-                digit = digit + 256
-            index = index + digit * capacity
-            pos = pos + 1
-            capacity = capacity * 256
+        if position >= input.size():
+            return g
+        ref move = legal.get(parse_choice(legal.size(), input, position))
+        if printed:
+            print(move)
         let before = g
-        ref move = legal.get(index % legal.size())
-        trace.record(g, move)
         apply(move, g)
+        check(g)
         check_transition(before, g)
     return g

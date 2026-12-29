@@ -4,16 +4,14 @@ import ui.scene
 # The pictures are in images/. Both the website and `play` look for them there.
 const HUNG = 7
 
-cls Lights:
-    BInt<0, 2>[7] burning
-
-fun string_of_lights(Game game) -> Lights:
-    let lights : Lights
+# Whether each light of the string burns, from left to right.
+fun string_of_lights(Game game) -> BInt<0, 2>[7]:
+    let burning : BInt<0, 2>[7]
     let i = 0
     while i != HUNG:
-        lights.burning[i].value = int(i < game.lights.value)
+        burning[i].value = int(i < game.lights.value)
         i = i + 1
-    return lights
+    return burning
 
 fun light_x(Game game, Int light) -> Int:
     return 40 + (light * 60)
@@ -29,15 +27,19 @@ fun status(Game game) -> String:
         return player + " wins"s
     return player + ", take one or two of the "s + to_string(game.lights.value) + " lights"s
 
+# Rulebook 0.6 writes a Field in another way than the 0.5 of the website. Functions work in both.
+fun amount_taken(GameTake move) -> Int:
+    return move.amount.value
+
 map button_content:
-    GameTake -> Field<"amount", Label<Text{prefix: "Take "}>>
+    GameTake -> Computed<amount_taken, Label<Text{prefix: "Take "}>>
 
 map to_scene:
     Game -> Column<
         Computed<status, Label<Text{}>>,
         Layers<
             Picture<"string.png", 440, 110>,
-            Computed<string_of_lights, Field<"burning", Placed<light_x, light_y, PictureOf<"light_{}.png", 50, 60>>>>
+            Computed<string_of_lights, Placed<light_x, light_y, PictureOf<"light_{}.png", 50, 60>>>
         >,
         ActionButtons<GameTake>
     >

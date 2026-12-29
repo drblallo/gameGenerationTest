@@ -13,9 +13,9 @@ mkdir -p "$out"
 
 # What the page draws, how JavaScript calls the game, and the game.
 rlc() { "$bin/rlc" "$source" "$@" -i "$(dirname "$source")" -i src; }
-rlc "$stdlib/ui/canvas_entry.rl" --interpret=emit_ui -o "$out/ui.mjs"
-rlc "$stdlib/learn.rl" --javascript -o "$out/game.mjs"
-rlc "$stdlib/learn.rl" --target=wasm32-unknown-emscripten --compile -O2 --emit-bound-checks -o "$out/game.o"
+rlc --interpret=canvas -o "$out/ui.mjs"
+rlc --entry=learn --javascript -o "$out/game.mjs"
+rlc --entry=learn --target=wasm32-unknown-emscripten --compile -O2 --emit-bound-checks -o "$out/game.o"
 "$bin/python" -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O2 -s \
   "$out/game.o" "$runtime/rlc/runtime/Runtime.c" -I "$runtime" -o "$out/game.wasm" \
   -Wl,-z,stack-size=8388608 -Wl,--export-dynamic -Wl,--export=malloc -Wl,--export=free

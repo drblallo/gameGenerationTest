@@ -1,23 +1,25 @@
 import guided
-import raw
 
 fun main() -> Int:
     let input : Vector<Byte>
-    assert(decode_moves(input).lights.value == 7, "Empty input")
+    assert(walk(play(), input, false).lights.value == 7, "Empty input")
     input.append(byte(1))
-    assert(decode_moves(input).lights.value == 7, "Truncated action")
-    assert(walk(input, false).lights.value == 5, "Select the second move")
+    assert(walk(play(), input, false).lights.value == 5, "Select the second move")
+    assert(walk(after_setup(), input, false).lights.value == 4, "Continue from setup")
     input.append(byte(1))
     input.append(byte(1))
     input.append(byte(1))
-    let final = walk(input, true)
-    assert(final.is_done() and final.player.value == 1, "Audit through terminal")
+    let final = walk(play(), input, false)
+    assert(final.is_done() and final.player.value == 1, "Play to the end")
+
+    # The website stores moves as bytes. They have to survive that, also when the bytes end too early.
     let kind : AnyGameAction
     let all_moves = enumerate(kind)
     let encoded : Vector<Byte>
-    let move : AnyGameAction
-    move = all_moves.get(1)
-    append_to_byte_vector(move, encoded)
-    assert(decode_moves(encoded).lights.value == 5, "Serialized take two")
-    assert(decode_moves(encoded, after_setup()).lights.value == 4, "Replay from setup")
+    append_to_byte_vector(all_moves.get(1), encoded)
+    let decoded = parse_actions(kind, encoded)
+    assert(decoded.size() == 1 and equal(decoded.get(0), all_moves.get(1)), "Take two, as bytes")
+    let short : Vector<Byte>
+    short.append(encoded.get(0))
+    assert(parse_actions(kind, short).size() == 0, "Truncated move")
     return 0

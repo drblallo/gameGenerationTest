@@ -21,17 +21,49 @@ Build `game` alone first. Replace `tests/rules.rl` with cases derived from the b
 
 ### 2. Fuzz before drawing
 
-Read [the fuzzing guide](README.md#fuzz-the-rules). Adapt `tests/invariants.rl` and `tests/drivers.rl` to the new game. Check the initial state, each transition and the end, including resource conservation, turn ownership and legal progression. Make sure a known trace actually reaches the expected outcome. Keep assertions enabled.
+Read [the fuzzing guide](README.md#fuzz-the-rules). Rulebook brings the fuzzers and CMake builds them, so don't write your own. Adapt the checks in `tests/invariants.rl` to the new game: `check` says what is always true, and every mode calls it at the start and after each move. Include resource conservation and legal progression. It sees one position at a time, so test what a move changes, such as who has the next turn, with known moves in `tests/rules.rl`. Keep assertions enabled.
 
-Run `fuzz`. Check `fuzz-report` for missed phases and short games. For long setup sequences adapt `after_setup()` and run `fuzz-setup`. The three drivers cover different mistakes.
+Run `fuzz`. Check `fuzz-report` for missed phases and short games. For long setup sequences adapt `after_setup()` and run `fuzz-setup`. The modes cover different mistakes.
 
-- `fuzz-raw` decodes serialized actions and applies them only when legal. Include invalid, truncated and repeated moves in regression tests.
-- `fuzz-legal` uses `ActionGroupCache` from `action.rl`. Pass `g.resume_index` to `cache.get`, then filter candidates with `can apply`. Each input selects a legal move, so even short inputs can reach meaningful states. Avoid depending on the numeric values of resumption indices.
-- `fuzz-audit` checks the cached choices against exhaustive enumeration at every visited state. Use it when narrowing candidates by board position or changing phases. Large action spaces can make enumeration expensive. Exercise a small representative setup before increasing the run budget. Report any mode you could not run.
+- `fuzz-legal` picks among the legal moves, so even short inputs can reach meaningful states. It also stops when no move is legal and the game isn't over.
+- `fuzz-bytes` decodes moves from bytes and applies them only when legal. Use it alone when an argument is an `Int`, because then the moves can't be listed. Test invalid and repeated moves in `tests/rules.rl` too.
 
-A failure can expose an incorrect assertion or a broken rule. Preserve the artifact, record which target failed, replay it with that target’s executable, and compare the trace with the brief. If needed, print each move immediately before `apply` during replay. Add a deterministic regression in `tests/rules.rl`, repair the cause and rerun `check`, `fuzz` and the saved input. Stop before UI work if a simulation failure remains.
+A failure can expose an incorrect assertion or a broken rule. Preserve the artifact, record which target failed, and print its moves with `stdbuf -o0 build/trace/MODE -detect_leaks=0 build/crash-HASH`. Compare that trace with the brief. Add a deterministic regression in `tests/rules.rl`, repair the cause and rerun `check`, `fuzz` and the saved input. Stop before UI work if a simulation failure remains.
 
 ### 3. Playable interface
+
+**Design the interface as text first, with the interpreter.** Don't build the page or take pictures until the text is right. It takes well under a second, because nothing is compiled, and you can read exactly where everything is.
+
+1. Write a first `src/ui.rl` and run `cmake --build build --target layout`. It prints the first screen: each widget with its place and size in pixels, the rule that drew it, and what a click does. Fix one thing at a time and run it again.
+2. Read it for mistakes. Is everything there, in the right order, and inside of the window? Do any places and sizes overlap that shouldn't? Does each target play the move that it should? Legal moves that nothing on the screen plays are listed below it.
+3. Look at the later screens too: every phase, the end of the game, and full hands or boards. Pipe commands into `play_ui`, as in `printf 'click 1\nclick 0\n' | .venv/bin/rlc src/ui.rl -i src --interpret=play_ui`. `player 1` shows what player 1 sees, which finds secrets on the screen. [The README](README.md#look-at-the-interface-as-text) has all commands.
+4. Run `fuzz-ui` and fix what it finds, as described below.
+5. Only then run `preview` and `clicks`, for what text can't show: pictures, colors, and how wide letters are in a browser.
+
+**Use `fuzz-ui` after every change to `src/ui.rl` or to the moves.** It plays random games by clicking on the interface, without a browser. It needs only `src/ui.rl` and the `check` in `tests/invariants.rl`, so there is nothing to write for a new game.
+
+```bash
+cmake --build build --target fuzz-ui
+```
+
+It passes when it exits with 0 after `Done 10000 runs`. Otherwise it saves the game as `build/crash-HASH` and prints the reason in a line that starts with `#`, or as an error with a file and line. Ignore the stack trace of libFuzzer.
+
+| It says | Do this |
+| --- | --- |
+| `nothing to click for GameTake {amount: 1}` | The move is legal, but no click plays it. Add a button or a rule in `map simulation_events`. If there is one, it is covered or outside of the window: compare the places and sizes on the screen |
+| `player 0 has nothing to click` | The whole phase has no controls. Add them |
+| `nothing can be done, but the game is not over` | The rules are stuck. Fix `src/game.rl`, and run `check` and `fuzz` again |
+| `a function of the interface changes the game` | A function used by `to_scene` writes to its argument. Numbers are passed by reference too, so copy first |
+| An error in `src/ui.rl` | A function of the interface failed, such as an index out of bounds |
+| An error in `tests/invariants.rl` or `src/game.rl` | A bug in the rules. Go back to stage 2 |
+
+Print the screens and clicks that led there:
+
+```bash
+stdbuf -o0 build/trace/ui -detect_leaks=0 build/crash-HASH 2>&1 | grep -v INFO
+```
+
+The last screen is the broken one. The lines `click N`, `move N` and `player N` are commands for `play_ui`, so pipe them into it to see that screen again after a fix. Then run the saved input and `fuzz-ui` once more. Don't hide a finding by making a legal move illegal: ask the designer if a move shouldn't have a button. It can't see wrong labels, ugly pictures or leaked secrets, so still do step 5 and look at the screen of each player.
 
 Implement `src/ui.rl` separately. It runs in a browser, like on the website: `rlc` writes the JavaScript that draws it, and the `ziglang` package links the game to WebAssembly. **Don't draw it with Python or pygame**, and don't write JavaScript for it either. Read [how the page is built](docs/browser.md). Import `game` and `ui.scene`. Put pictures in `images/` and name them from there, as in `Picture<"string.png", 440, 110>`. Add `images/cover.png` in 4:3. Use `map to_scene` for layout. A `Label` displays a `BInt` directly. Start with `ActionButtons` for small choices. For grids bind indexed simulation paths in `map simulation_events` as in tic-tac-toe. The action type carries positional arguments. Confirm the row and column order with an off-diagonal click. Never duplicate rules in the renderer.
 
@@ -62,7 +94,7 @@ For a question such as "what if one side starts richer", add another start for t
 
 If only `src/experiments.rl` changed, the website doesn't need a new version. Send that file alone, as "Change only the experiments" in its `/agents.md` says.
 
-Run `check`, then `zip`. If the designer gave you a key, set `RULEBOOK_KEY` and `RULEBOOK_GAME` in the terminal and run `python tools/site.py upload "What changed"`. It prints the build error if there is one. Fix that here, repeat the affected checks and upload again. Never write the key into a file of this repository. Without a key, tell the designer to upload `build/game.zip`. Only when the designer asks you to publish, run `python tools/site.py set live=NUMBER`. The other settings are `private_matches`, `share_code` and `share_experiments`, each `on` or `off`. The designer has to allow this on the website first, and `python tools/site.py set` says whether they did. Never do it on your own. Playing online is up to the designer.
+Run `check`, then `zip`. The website still has an older Rulebook than this repository, so `src/` has to compile with both. Read [the difference](README.md#the-website-has-an-older-rulebook), and run the website's checker with 0.5.10 on the zip before each upload. If the designer gave you a key, set `RULEBOOK_KEY` and `RULEBOOK_GAME` in the terminal and run `python tools/site.py upload "What changed"`. It prints the build error if there is one. Fix that here, repeat the affected checks and upload again. Never write the key into a file of this repository. Without a key, tell the designer to upload `build/game.zip`. Only when the designer asks you to publish, run `python tools/site.py set live=NUMBER`. The other settings are `private_matches`, `share_code` and `share_experiments`, each `on` or `off`. The designer has to allow this on the website first, and `python tools/site.py set` says whether they did. Never do it on your own. Playing online is up to the designer.
 
 ### 5. Learning and evaluation
 
@@ -80,7 +112,8 @@ When training is requested, run `train` then `evaluate` separately. Preserve val
 - `Placed` lays pieces at identical coordinates side by side. `Stacked<Placed<x, y, kind>>` draws them on top of each other.
 - If a computed list shows wrong values or can't be clicked, note that a collection under `Computed` can inherit an unrelated game path. Render a real array of slots and compute each slot’s label or picture individually. For a small summary, compute one string instead.
 
-- Look in the installed standard library first. Read `action.rl` for legal moves and `ui/drawable.rl` for available widgets, each with an example. `import ui.scene` gives you all of them. Many names changed in 0.5.5, such as `Style` to `WithSizes` and `map button_face` to `map button_content`. A map with an old name compiles, and is ignored. Prefer the installed widgets for pictures, positioned pieces and legal actions when available. For a genuinely new widget, start with [Your own widget](https://github.com/drblallo/rlc/blob/master/docs/sphinx_doc/interface-details.md#your-own-widget). Check which backends it supports before relying on it.
+- The website still has Rulebook 0.5. Don't use `Field`, `NamedFields` or `Scatter` in `src/` until it is updated, because 0.5 and 0.6 write them differently. Use `Computed` with a function. The files in `examples/` are for 0.6.
+- Look in the installed standard library first. Read `action.rl` for legal moves and `ui/drawable.rl` for available widgets, each with an example. `import ui.scene` gives you all of them. Many names changed in 0.5.5, such as `Style` to `WithSizes` and `map button_face` to `map button_content`. A map with an old name compiles, and is ignored. 0.6 replaced `import machine_learning` with `hidden` and `observation`, which 0.5.10 has too. Prefer the installed widgets for pictures, positioned pieces and legal actions when available. For a genuinely new widget, start with [Your own widget](https://github.com/drblallo/rlc/blob/master/docs/sphinx_doc/interface-details.md#your-own-widget). Check which backends it supports before relying on it.
 - Enum members can carry data. For example, put `Int cost = 3` under a member and read `card.cost()`. Compare enum values via `.value` unless the type supplies equality.
 - For fixed arrays, an index loop works across releases. A function can construct a table for `const TABLE = make_table()`. Keep the table length beside its definition.
 - A custom `init` takes responsibility for all fields, including containers that need initialization. Prefer the default initializer unless you need different values.

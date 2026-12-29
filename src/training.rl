@@ -1,5 +1,4 @@
 import game
-import machine_learning
 
 fun get_num_players() -> Int:
     return 2

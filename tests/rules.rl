@@ -1,4 +1,18 @@
 import game
+import algorithms.equal
+import serialization.to_byte_vector
+
+# The website stores moves as bytes. They have to survive that, also when the bytes end too early.
+fun check_bytes():
+    let kind : AnyGameAction
+    let all_moves = enumerate(kind)
+    let encoded : Vector<Byte>
+    append_to_byte_vector(all_moves.get(1), encoded)
+    let decoded = parse_actions(kind, encoded)
+    assert(decoded.size() == 1 and equal(decoded.get(0), all_moves.get(1)), "Take two, as bytes")
+    let short : Vector<Byte>
+    short.append(encoded.get(0))
+    assert(parse_actions(kind, short).size() == 0, "Truncated move")
 
 fun main() -> Int:
     let one : Count
@@ -19,4 +33,5 @@ fun main() -> Int:
     while !other.is_done():
         other.take(one)
     assert(other.player.value == 0, "Seven singles win for the starter")
+    check_bytes()
     return 0

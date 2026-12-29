@@ -56,7 +56,11 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | --- | --- |
 | `cmake --build build --target game` | Compile the simulation alone into `build/libgame.so`. |
 | `cmake --build build --target check` | Play scripted turns, and test the bots and experiments, with CTest. |
-| `cmake --build build --target fuzz` | Run three complementary checks with 10,000 inputs each. See [Fuzz the rules](#fuzz-the-rules). |
+| `cmake --build build --target fuzz` | Run two complementary checks with 10,000 inputs each. See [Fuzz the rules](#fuzz-the-rules). |
+| `cmake --build build --target trace` | Print one random game, screen by screen. See [Print a game](#print-a-game). |
+| `cmake --build build --target layout` | Print the opening screen as text, without compiling. See [Look at the interface as text](#look-at-the-interface-as-text). |
+| `cmake --build build --target play-text` | Play in the terminal, with that text and commands such as `click 0`. |
+| `cmake --build build --target fuzz-ui` | Click at random, and stop at a legal move that nothing on the screen plays. |
 | `cmake --build build --target fuzz-report` | Measure the depth and coverage of saved inputs by mode. |
 | `cmake --build build --target web` | Build [the page of the game](docs/browser.md) in `build/web`. |
 | `cmake --build build --target hotseat` | Try the [private turns example](examples/hotseat/README.md). |
@@ -68,7 +72,7 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | `cmake --build build --target check-scores` | Check player IDs and rewards for both winners before training. |
 | `cmake --build build --target train` | Train a player for 8,192 decisions. This replaces `build/agent.pt`. |
 | `cmake --build build --target evaluate` | Use that checkpoint for five games and inspect moves and scores in `build/games.log`. |
-| `cmake --build build --target examples-check` | Type-check five reference entry points and test private handoffs. |
+| `cmake --build build --target examples-check` | Check six reference entry points and test private handoffs. |
 
 Look in `build/train.log` for `eval/vs_random_win_rate`. The starter runs 8 environments × 64 steps per update. At 8,192 decisions that gives 16 updates and one evaluation at update 10 against random opponents over 64 games. In the `train` command, `--eval-interval` and `--eval-games` control that measurement. `--random-opponent-ratio` controls how often a random opponent participates during training. Compare with a random baseline in the same seats. Draws and first-move advantages can shift that baseline away from 50%.
 
@@ -76,37 +80,69 @@ The separate `evaluate` target shows checkpoint self-play. Five games can reveal
 
 ## Fuzz the rules
 
-A fuzzer tries many short sequences and changes them to find new paths through your game. Run `cmake --build build --target fuzz` before building the interface. It first runs [small examples with known outcomes](tests/drivers.rl) to check that the tests can actually play the game. It then runs all three modes. Each can also run separately.
+A fuzzer tries many short sequences and changes them to find new paths through your game. Run `cmake --build build --target fuzz` before building the interface. It runs two modes, which can also run separately. They come with Rulebook, and CMake builds them from your game.
 
 | Target | What it tries | What it can catch |
 | --- | --- | --- |
-| [`fuzz-raw`](tests/raw.rl) | Decode bytes as game actions. Skip illegal moves. | Broken input handling, including truncated moves |
-| [`fuzz-legal`](tests/guided.rl) | Use the bytes to choose among moves allowed now. | Stuck turns and errors that need several valid choices in a row |
-| `fuzz-audit` | Compare that list against every action filtered by the rules. | A missing or extra choice in a particular phase |
+| `fuzz-legal` | Use the bytes to choose among moves allowed now. | Stuck turns and errors that need several valid choices in a row |
+| `fuzz-bytes` | Decode bytes as game moves. Skip illegal ones. | Broken input handling, and moves with arguments that can't be listed |
+| `fuzz-ui` | Click on what the interface shows. Not part of `fuzz`, because it needs `src/ui.rl`. | A legal move without a button, buttons that are covered or outside of the window, and an interface that changes the game or stops |
 
-All modes share [the game checks](tests/invariants.rl). Last Lantern checks that a move removes one or two lights and that a winner keeps the turn. When replacing the starter, write down what must stay true in your own game. For a card game, that might mean every card is always in exactly one place.
+All modes call `check` in [invariants.rl](tests/invariants.rl) at the start and after each move. They see one position at a time, so they miss a turn that passes to the wrong player: the position after it can look fine by itself. Test such changes with known moves in [rules.rl](tests/rules.rl). When replacing the starter, write down what must stay true in your own game. For a card game, that might mean every card is always in exactly one place.
 
-The default budget is **30,000 inputs** across the modes. An input may cover only part of a game. Use `cmake -S . -B build -DFUZZ_RUNS=2000 -DFUZZ_SEED=7 -DFUZZ_MAX_LEN=512` to change the per-mode budget, seed and maximum bytes per input. Full enumeration can be expensive in large games. Run `fuzz-legal` for quick iterations, then the whole suite before accepting the change.
+The default budget is **10,000 inputs** for each mode. An input may cover only part of a game. Use `cmake -S . -B build -DFUZZ_RUNS=2000 -DFUZZ_SEED=7 -DFUZZ_MAX_LEN=512` to change the budget, the seed and the maximum bytes per input.
 
-### How far did the fuzzer get?
+`fuzz-setup` is a mode of this project: `fuzz-legal` from another position. [Its file](tests/entry/fuzz_setup.rl) adds it, and you can add your own `fuzz_NAME.rl` in the same way.
 
-The default input limit is 1,024 bytes. A raw action takes one byte for its kind, and more for its arguments. For long setups, increase `FUZZ_MAX_LEN` or implement `after_setup()` in [invariants.rl](tests/invariants.rl) and run `cmake --build build --target fuzz-setup`. The starter takes one light before decoding the input. Keep the normal starting position covered too.
+### Print a game
 
-Find `cov:` on each libFuzzer `DONE` line. It counts coverage across the entire binary, including the driver. Compare runs of the same binary. A higher audit number alone cannot establish that it went deeper.
+`cmake --build build --target trace` plays one random game and prints each screen as text, with what was clicked. It stays in `build/random-game` until the next one.
 
-Run `cmake --build build --target fuzz-report` for a separate instrumented campaign. It keeps inputs under `build/corpus/<mode>` and writes `build/coverage-<mode>.log`. The report replays retained examples to show average and maximum moves, completion rate, action counts and the fraction that took a move in each phase. These percentages describe the saved corpus, which is selected for coverage. Phase IDs are internal and can change on recompilation. With LLVM symbolization, the report also groups instrumented edges by source file under `src/`. Keep corpora separate when changing game rules or action ordering.
+The fuzzers are built with `-O2 -g`, and with the checks of preconditions and bounds. Next to each one, CMake builds the same one with printing, in `build/trace/`. `legal`, `bytes` and `setup` print the moves, and `ui` prints the screens. Give it a saved input.
 
 ### Replay a failure
 
-Keep the `crash-…` file printed by the failing command and note the mode and game revision. For example, if `fuzz-legal` failed, replay it from the project root using the actual filename.
+Keep the `crash-…` file printed by the failing command and note the mode and game revision. For example, if `fuzz-legal` failed, this prints the moves that led there and then the error. Use the actual filename, and the program of the mode that failed.
 
 ```bash
-build/fuzz-legal-fuzzer build/crash-HASH
+stdbuf -o0 build/trace/legal -detect_leaks=0 build/crash-HASH
 ```
 
-Use `build/fuzz-raw-fuzzer` or `build/fuzz-audit-fuzzer` for the other modes. Raw inputs encode actions. Guided inputs select positions in the legal list, so a change to the order can change a replay. Ask the agent to turn the failing sequence into a permanent test before editing the rules.
+`stdbuf` keeps the last lines when the output goes to a file or to an agent. Without `-detect_leaks=0`, libFuzzer may play an input that doesn't fail twice, and print it twice. The inputs of `legal`, `setup` and `ui` are positions in a list, so a change to the order can change a replay. The printed moves don't have that problem. Ask the agent to turn them into a permanent test before editing the rules.
+
+### How far did the fuzzer get?
+
+The default input limit is 1,024 bytes. In `fuzz-bytes`, a move takes one byte for its kind, and more for its arguments. For long setups, increase `FUZZ_MAX_LEN` or implement `after_setup()` in [invariants.rl](tests/invariants.rl) and run `cmake --build build --target fuzz-setup`. The starter takes one light before decoding the input. Keep the normal starting position covered too.
+
+Find `cov:` on each libFuzzer `DONE` line. It counts coverage across the entire binary, including the driver. Compare runs of the same binary.
+
+Run `cmake --build build --target fuzz-report` for a separate instrumented campaign. It keeps inputs under `build/corpus/<mode>` and writes `build/coverage-<mode>.log`. The report replays retained examples to show average and maximum moves, completion rate, action counts and the fraction that took a move in each phase. These percentages describe the saved corpus, which is selected for coverage. Phase IDs are internal and can change on recompilation. With LLVM symbolization, the report also groups instrumented edges by source file under `src/`. Keep corpora separate when changing game rules or action ordering.
 
 Rulebook uses the Clang on your PATH to locate sanitizer libraries. If they are missing, install matching Clang and compiler-rt packages. To select a specific compiler, run `cmake -S . -B build -DRLC_CLANG=/absolute/path/to/clang`.
+
+## Look at the interface as text
+
+The interpreter shows the interface without compiling the game or opening a window, in well under a second:
+
+```bash
+cmake --build build --target layout
+```
+
+```text
+Game: Column  8,8 459x176    (ui.rl:38:13)
+  Computed<status> > Label "Player 1, take one or two of the 7 lights"  8,8 459x19
+  ...
+  ActionButtons  8,149 172x35
+    Button 8,149 83x35 > Computed<amount_taken> > Label "Take 1"  16,157 67x19  target 0: GameTake {amount: 1}
+```
+
+Each line is a widget with its place and size in pixels, the rule that drew it, and what a click does. Legal moves that nothing on the screen plays are listed below. `play-text` in place of `layout` lets you play: `click 0` clicks target 0, `move 2` plays a listed move, `player 1` shows what player 1 sees, and `quit` stops. For a later screen, send it commands:
+
+```bash
+printf 'click 1\nclick 0\n' | .venv/bin/rlc src/ui.rl -i src --interpret=play_ui
+```
+
+Letters are only about as wide as in a browser, and pictures aren't drawn. Look at `preview` before you call it done.
 
 ## Put it on the website
 
@@ -139,6 +175,32 @@ python tools/site.py upload "Shorter games"
 
 `python tools/site.py set` shows which version players get, and the settings of the game. `python tools/site.py set live=3` publishes version 3, and `share_code=on` lets everybody download its code. That only works if you allow agents to publish, when you create the game or in its Settings on the website, and your agent only does it when you ask it to.
 
+### The website has an older Rulebook
+
+This repository uses Rulebook 0.6.1. On December 29, 2026 the website still had 0.5, and its checker accepts 0.5.10 or newer. The two write some interface rules in different ways: `Field<Game.board>` in 0.6 is `Field<"board">` in 0.5, and the same goes for `NamedFields` and `Scatter`. Neither version takes the other form. Until the website is updated, leave those three out of `src/` and use `Computed` with a function, as [the starter](src/ui.rl) does. That works in both. The fuzzers, traces and text screens only run on your computer, so they can use everything in 0.6.
+
+Test the zip before you upload it. This once installs the older compiler next to the normal one, with the checker of the website:
+
+```bash
+python3 -m venv .venv-site
+```
+
+```bash
+.venv-site/bin/python -m pip install rl_language_core==0.5.10
+```
+
+```bash
+curl -o build/rulebook_check.pyz https://rulebookhub.org/rulebook_check.pyz
+```
+
+Then, after each `zip`:
+
+```bash
+PATH="$PWD/.venv-site/bin:$PATH" python build/rulebook_check.pyz build/game.zip
+```
+
+It warns that `tests/entry/fuzz_setup.rl` doesn't compile. The website doesn't use that file. The last line has to start with `result: ok`.
+
 The types that experiments return are in [tools/site/experiment_types.rl](tools/site/experiment_types.rl), so that `check` can test them here. The website brings its own copy, so they aren't part of the zip. `/agents.md` on the website describes all of this for agents.
 
 ## Useful Rulebook techniques
@@ -151,14 +213,14 @@ The [round table example](https://github.com/drblallo/rlc/blob/e3507520916d876ff
 
 - **Fit a hand or action bar on screen.** `Wrap<320, LegalButtons<GameTake>>` moves buttons to the next row after 320 pixels, and wraps list items too. `WithSizes<Sizes{font: 24, weight: bold}, kind>` styles a widget.
 - **Rotate the table for each player.** `PlacedAt<seat_at, kind>` and `ActionSpotsAt<GameTake, token_at, kind>` use one function that returns a class with `x` and `y`. Add a final `Int viewer` argument to positioning, `When` or `Computed` functions. A public viewer is `-1` and an all-seeing viewer is `-2`. Check visibility before returning private text.
-- **Show a computed list.** `Computed<marks, List<Field<"number", Label<Text{}>>>>` reads each number from the returned collection. For pieces sharing a pixel, `Stacked<Placed<x, y, kind>>` draws later pieces on top.
+- **Show a computed list.** `Computed<marks, List<Label<Text{}>>>` shows each number from the returned collection. For pieces sharing a pixel, `Stacked<Placed<x, y, kind>>` draws later pieces on top.
 - **Play against a bot.** `cmake --build build --target play-bot` uses the same `src/bot.rl` as the website. Choose another one with `cmake -S . -B build -DBOT=easy`.
 - **Replay a position from Python.** Save `data = state.as_byte_vector()`, create `other = program.start()`, then check `other.load_byte_vector(data)` before continuing. A failed load leaves the state unchanged.
 
 ## Where things live
 
 - [Designer brief](docs/brief.md) · [Rules for players](rules/game.md) · [Decisions](docs/decisions.md) · [Implementation status](docs/implementation.md)
-- [Rules](src/game.rl) · [Tests](tests/rules.rl) · [Fuzzer](tests/fuzz.rl) · [Interface](src/ui.rl) · [Bots](src/bot.rl) · [Experiments](src/experiments.rl) · [Turns and scores](src/training.rl)
+- [Rules](src/game.rl) · [Tests](tests/rules.rl) · [Fuzzer checks](tests/invariants.rl) · [Interface](src/ui.rl) · [Bots](src/bot.rl) · [Experiments](src/experiments.rl) · [Turns and scores](src/training.rl)
 - [Local examples including Skirmish](examples/README.md) · [Rulebook source guide](docs/rulebook-reference.md)
 
 Keep pictures in `images/`. The local environment, build products, crash inputs and checkpoints are ignored by Git. Copy valuable replays to `tests/` and describe what they demonstrate before cleaning a build.

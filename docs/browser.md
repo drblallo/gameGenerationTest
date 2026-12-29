@@ -11,7 +11,7 @@ drop from seven to five. Reload to restart. `web` builds without opening, and `p
 
 ## How it is built
 
-[build.sh](../web/build.sh) runs `rlc` three times: for the JavaScript that draws `src/ui.rl`, for the JavaScript that calls the
+[build.sh](../web/build.sh) runs `rlc` three times: with `--interpret=canvas` for the JavaScript that draws `src/ui.rl`, with `--entry=learn` for the JavaScript that calls the
 game, and for the game as a WebAssembly object. The linker from the `ziglang` package turns that object and Rulebook's small
 runtime, both from pip, into `game.wasm`. [load.mjs](../web/load.mjs) starts it. The website works in the same way, and neither
 needs Emscripten or Node.
@@ -43,6 +43,8 @@ with game_page("build/web") as page:
 
 `table.state.game` is the game, `table.state.is_done()` says whether it is over, and `table.rl` has its functions. An error in the
 page fails the test. Look at the pictures yourself: clicks can pass on a screen where things overlap.
+
+For a quick look without a browser, [print the screen as text](../README.md#look-at-the-interface-as-text).
 
 ## Other pages
 

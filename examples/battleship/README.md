@@ -1,6 +1,6 @@
 # Battleship — the complete tool sequence
 
-Read [first.rl](first.rl) for a scripted round. In [battleship.rl](battleship.rl), compare placement bounds with firing bounds. Find `fuzz`, `get_current_player` and `score`. The learning environment samples the ship placement. In [board.rl](board.rl) the UI explicitly shows only the counters and board.
+Read [first.rl](first.rl) for a scripted round. In [battleship.rl](battleship.rl), compare placement bounds with firing bounds. Find `check`, which the fuzz modes of Rulebook call, `get_current_player` and `score`. The learning environment samples the ship placement. In [board.rl](board.rl) the UI explicitly shows only the counters and board.
 
 ```bash
 bash web/build.sh build/battleship examples/battleship/board.rl

@@ -1,36 +1,15 @@
 import game
 
-# Game-specific checks shared by every fuzz driver.
-fun check_state(Game g):
+# What must be true during the whole game. The fuzz modes of Rulebook call `check` at the start and after each move.
+fun check(Game g):
     assert(g.lights.value >= 0 and g.lights.value <= 7, "Light count")
     assert(g.is_done() == (g.lights.value == 0), "End condition")
     let one : Count
     assert(g.is_done() or can g.take(one), "Stuck game")
 
-fun check_transition(Game before, Game after):
-    let taken = before.lights.value - after.lights.value
-    assert(taken == 1 or taken == 2, "Wrong number taken")
-    if after.is_done():
-        assert(after.player.value == before.player.value, "Winner changed")
-    else:
-        assert(after.player.value != before.player.value, "Turn did not pass")
-    check_state(after)
-
-# Override this for a second starting position, e.g. after dealing the cards.
+# The second starting position, for `fuzz-setup`, e.g. after dealing the cards.
 fun after_setup() -> Game:
     let g = play()
     let one : Count
     g.take(one)
     return g
-
-# Only the reporting pass retains the actions. Normal fuzzing skips the copies.
-cls<A> Trace:
-    Bool enabled
-    Vector<A> moves
-    Vector<Int> phases
-    Bool finished
-
-    fun record(Game g, A move):
-        if self.enabled:
-            self.phases.append(g.resume_index)
-            self.moves.append(move)
