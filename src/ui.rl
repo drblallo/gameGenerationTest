@@ -27,12 +27,8 @@ fun status(Game game) -> String:
         return player + " wins"s
     return player + ", take one or two of the "s + to_string(game.lights.value) + " lights"s
 
-# Rulebook 0.6 writes a Field in another way than the 0.5 of the website. Functions work in both.
-fun amount_taken(GameTake move) -> Int:
-    return move.amount.value
-
 map button_content:
-    GameTake -> Computed<amount_taken, Label<Text{prefix: "Take "}>>
+    GameTake -> Field<GameTake.amount, Label<Text{prefix: "Take "}>>
 
 map to_scene:
     Game -> Column<

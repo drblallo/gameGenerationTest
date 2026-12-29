@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # What the website keeps. It ignores everything else, so the zip leaves it out.
 WANTED = re.compile(r"(src|tests)/([\w-]+/)*[\w-]+\.rl|rules/([\w-]+/)*[\w-]+\.md|rules/([\w -]+/)*[\w -]+\.pdf"
-                    r"|images/([\w-]+/)*[\w-]+\.(png|jpe?g|webp)", re.ASCII)
+                    r"|images/([\w-]+/)*[\w-]+\.(png|jpe?g|webp|ttf|otf|woff2?)", re.ASCII)
 WAIT = 600
 
 

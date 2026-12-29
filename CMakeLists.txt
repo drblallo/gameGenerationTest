@@ -55,9 +55,13 @@ add_custom_target(trace
   COMMAND bash -c "head -c 1024 /dev/urandom > random-game && trace/ui -detect_leaks=0 random-game 2>&1"
   DEPENDS trace-ui USES_TERMINAL VERBATIM)
 
-# The interface as text, from the interpreter. Neither compiles the game.
-add_custom_target(layout COMMAND rlc::rlc "${src}/ui.rl" -i "${src}" --interpret=show USES_TERMINAL VERBATIM)
-add_custom_target(play-text COMMAND rlc::rlc "${src}/ui.rl" -i "${src}" --interpret=play_ui USES_TERMINAL VERBATIM)
+# The interface as text, from the interpreter. Neither compiles the game. Writing the page's code first finds mistakes that the text
+# leaves out without a word, such as a field with two steps. training.rl says who has the turn.
+add_custom_target(layout
+  COMMAND rlc::rlc "${src}/ui.rl" -i "${src}" --interpret=canvas -o "${CMAKE_CURRENT_BINARY_DIR}/layout.mjs"
+  COMMAND rlc::rlc "${src}/ui.rl" "${src}/training.rl" -i "${src}" --interpret=show USES_TERMINAL VERBATIM)
+add_custom_target(play-text COMMAND rlc::rlc "${src}/ui.rl" "${src}/training.rl" -i "${src}" --interpret=play_ui
+  USES_TERMINAL VERBATIM)
 
 # The Python tools also launch rlc as a subprocess.
 set(tools "${CMAKE_COMMAND}" -E env "PATH=${bin}:$ENV{PATH}" "OMP_NUM_THREADS=1")

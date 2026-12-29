@@ -2,8 +2,11 @@
 
     python tools/check_skills.py          check them
     python tools/check_skills.py --copy   make the copy again first, after a change in .agents/skills
+    python tools/check_skills.py --show   also print the screens of the interfaces in them
 
-Every block of code marked `rl` has to be a whole program whose `main` returns 0. Mark anything else without a language.
+Every block of code marked `rl` is run. With a `main`, it has to return 0. With a `map to_scene`, its page is
+written, which finds most mistakes, and its first screen is shown as text. Anything else is only compiled. If the first line is a comment with the name of a file, such as `# battle.rl`, the other
+blocks on that page can import it. Mark code that can't run on its own without a language.
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -67,23 +70,40 @@ def link_problems(page):
     return problems
 
 
-def programs(page):
+def blocks(page):
+    """The line and the code of each program on a page."""
     text = page.read_text()
-    for block in re.finditer(r"^( *)```rl\n(.*?)^\1```$", text, re.M | re.S):
-        yield page, text[:block.start()].count("\n") + 1, block[2]
+    return [(text[:block.start()].count("\n") + 1, block[2])
+            for block in re.finditer(r"^( *)```rl\n(.*?)^\1```$", text, re.M | re.S)]
 
 
-def run(program):
-    page, line, code = program
-    name = f"{page.relative_to(ROOT)}:{line}"
-    if "fun main() -> Int:" not in code:
-        return f"{name}: this isn't a whole program. Leave out `rl` after ```"
+def commands(code):
+    if "fun main() -> Int:" in code:
+        return [["--interpret"]]
+    if "map to_scene:" in code:
+        return [["--interpret=canvas", "-o", os.devnull], ["--interpret=show"]]
+    return [["--type-checked", "-o", os.devnull]]
+
+
+def page_problems(page):
+    problems = []
     with tempfile.TemporaryDirectory() as folder:
-        source = Path(folder) / "example.rl"
-        source.write_text(code)
-        done = subprocess.run([RLC, source, "--interpret"], capture_output=True, text=True, timeout=60)
-    if done.returncode:
-        return f"{name}: ended with {done.returncode}\n{done.stdout}{done.stderr}"
+        sources = []
+        for line, code in blocks(page):
+            name = re.match(r"# (?:\w+/)*(\w+\.rl)\n", code)
+            source = Path(folder) / (name[1] if name else f"line_{line}.rl")
+            source.write_text(code)
+            sources.append((line, code, source))
+        for line, code, source in sources:
+            for command in commands(code):
+                run = [RLC, source, "-i", folder, "-i", ROOT / "tools/site", *command]
+                done = subprocess.run(run, capture_output=True, text=True, timeout=60)
+                if done.returncode:
+                    problems.append(f"{page.relative_to(ROOT)}:{line}: ended with {done.returncode}\n{done.stdout}{done.stderr}")
+                    break
+                if "--show" in sys.argv and command == ["--interpret=show"]:
+                    print(f"{page.relative_to(ROOT)}:{line}\n{done.stdout}")
+    return problems
 
 
 if __name__ == "__main__":
@@ -95,14 +115,14 @@ if __name__ == "__main__":
         shutil.copytree(SKILLS, COPY, ignore=shutil.ignore_patterns("__pycache__"))
     skills = sorted(p.parent for p in SKILLS.glob("*/SKILL.md"))
     pages = sorted(SKILLS.rglob("*.md"))
-    found = [program for page in pages for program in programs(page)]
     problems = copy_problems()
     for skill in skills:
         problems += head_problems(skill)
     for page in pages:
         problems += link_problems(page)
     with ThreadPoolExecutor(4) as pool:
-        problems += filter(None, pool.map(run, found))
+        for found in pool.map(page_problems, pages):
+            problems += found
     if not skills or problems:
         sys.exit("\n".join(problems or ["There are no skills"]))
-    print(f"{len(skills)} skills are fine, and {len(found)} programs in them ran.")
+    print(f"{len(skills)} skills are fine, and {sum(len(blocks(page)) for page in pages)} programs in them work.")

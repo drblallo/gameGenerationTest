@@ -9,7 +9,7 @@ This is a workspace for **one game**. You supply the coding agent. Saving a docu
 ## Start with your idea
 
 1. Replace the prompts in [docs/brief.md](docs/brief.md) with your game description. You can put your rulebook as a PDF in `rules/` and link it from the brief. A sample turn helps more than a long list of terms.
-2. Open the repository root in your coding agent. Give it the prompt below. If it doesn't automatically read `AGENTS.md`, attach [the instructions](AGENTS.md).
+2. Open the repository root in your coding agent. Give it the prompt below. If it doesn't automatically read `AGENTS.md`, attach [the instructions](AGENTS.md). They are short, and point to [skills](.agents/skills) that the agent opens when it needs them.
 3. Answer questions about decisions that change gameplay. Ask for a playable version before investing time in training.
 
 > Read AGENTS.md and docs/brief.md. Set up the local tools. Explain one turn back to me and ask about any missing rules. Replace the starter with my game. Implement and test the simulation, fuzz it, then build a playable interface. Add a bot and experiments for the website. Show me how to play and what you checked.
@@ -106,10 +106,10 @@ The fuzzers are built with `-O2 -g`, and with the checks of preconditions and bo
 Keep the `crash-…` file printed by the failing command and note the mode and game revision. For example, if `fuzz-legal` failed, this prints the moves that led there and then the error. Use the actual filename, and the program of the mode that failed.
 
 ```bash
-stdbuf -o0 build/trace/legal -detect_leaks=0 build/crash-HASH
+stdbuf -o0 build/trace/legal -detect_leaks=0 build/crash-HASH 2>&1 | sed '/ERROR: libFuzzer/,$d'
 ```
 
-`stdbuf` keeps the last lines when the output goes to a file or to an agent. Without `-detect_leaks=0`, libFuzzer may play an input that doesn't fail twice, and print it twice. The inputs of `legal`, `setup` and `ui` are positions in a list, so a change to the order can change a replay. The printed moves don't have that problem. Ask the agent to turn them into a permanent test before editing the rules.
+`stdbuf` keeps the last lines when the output goes to a file or to an agent, and `sed` leaves out the stack trace of libFuzzer. Without `-detect_leaks=0`, libFuzzer may play an input that doesn't fail twice, and print it twice. The inputs of `legal`, `setup` and `ui` are positions in a list, so a change to the order can change a replay. The printed moves don't have that problem. Ask the agent to turn them into a permanent test before editing the rules.
 
 ### How far did the fuzzer get?
 
@@ -130,17 +130,17 @@ cmake --build build --target layout
 ```
 
 ```text
-Game: Column  8,8 459x176    (ui.rl:38:13)
+Game: Column  8,8 459x176    (ui.rl:34:13)
   Computed<status> > Label "Player 1, take one or two of the 7 lights"  8,8 459x19
   ...
   ActionButtons  8,149 172x35
-    Button 8,149 83x35 > Computed<amount_taken> > Label "Take 1"  16,157 67x19  target 0: GameTake {amount: 1}
+    amount: Button 8,149 83x35 > Label "Take 1"  16,157 67x19  target 0: GameTake {amount: 1}
 ```
 
 Each line is a widget with its place and size in pixels, the rule that drew it, and what a click does. Legal moves that nothing on the screen plays are listed below. `play-text` in place of `layout` lets you play: `click 0` clicks target 0, `move 2` plays a listed move, `player 1` shows what player 1 sees, and `quit` stops. For a later screen, send it commands:
 
 ```bash
-printf 'click 1\nclick 0\n' | .venv/bin/rlc src/ui.rl -i src --interpret=play_ui
+printf 'click 1\nclick 0\n' | .venv/bin/rlc src/ui.rl src/training.rl -i src --interpret=play_ui
 ```
 
 Letters are only about as wide as in a browser, and pictures aren't drawn. Look at `preview` before you call it done.
@@ -158,7 +158,7 @@ The website compiles the game, plays test games to find crashes and then lets pe
 | [src/experiments.rl](src/experiments.rl) | Questions that thousands of test games answer | One for each of the first four charts, and `configure_fewer_lights`, another start for test games |
 | [rules/game.md](rules/game.md), and PDFs in `rules/` | “How to play”. The first paragraph introduces the game in lists | The rules of Last Lantern |
 | `rules/about.md` | What the page of the game shows in place of “How to play”. Its first line is the title. During a match, players still read `rules/game.md` | Not there |
-| `images/` | PNG, JPEG and WebP pictures for `ui.rl` | The string and the lights |
+| `images/` | PNG, JPEG and WebP pictures for `ui.rl`, and fonts | The string and the lights |
 | `images/cover.png` | The picture in lists of games, 4:3 and at most 1 MB | A lit string |
 | Other `.rl` files in `src/` and `tests/` | Modules and tests. Kept with the code | |
 
@@ -176,19 +176,9 @@ python tools/site.py upload "Shorter games"
 
 `python tools/site.py set` shows which version players get, and the settings of the game. `python tools/site.py set live=3` publishes version 3, and `share_code=on` lets everybody download its code. That only works if you allow agents to publish, when you create the game or in its Settings on the website, and your agent only does it when you ask it to.
 
-### The website has an older Rulebook
+### Check the zip before you upload it
 
-This repository uses Rulebook 0.6.1. On December 29, 2026 the website still had 0.5, and its checker accepts 0.5.10 or newer. The two write some interface rules in different ways: `Field<Game.board>` in 0.6 is `Field<"board">` in 0.5, and the same goes for `NamedFields` and `Scatter`. Neither version takes the other form. Until the website is updated, leave those three out of `src/` and use `Computed` with a function, as [the starter](src/ui.rl) does. That works in both. The fuzzers, traces and text screens only run on your computer, so they can use everything in 0.6.
-
-Test the zip before you upload it. This once installs the older compiler next to the normal one, with the checker of the website:
-
-```bash
-python3 -m venv .venv-site
-```
-
-```bash
-.venv-site/bin/python -m pip install rl_language_core==0.5.10
-```
+The website has Rulebook 0.6.1, like this repository. Its checker compiles the zip and plays test games on your computer:
 
 ```bash
 curl -o build/rulebook_check.pyz https://rulebookhub.org/rulebook_check.pyz
@@ -197,7 +187,7 @@ curl -o build/rulebook_check.pyz https://rulebookhub.org/rulebook_check.pyz
 Then, after each `zip`:
 
 ```bash
-PATH="$PWD/.venv-site/bin:$PATH" python build/rulebook_check.pyz build/game.zip
+PATH="$PWD/.venv/bin:$PATH" python build/rulebook_check.pyz build/game.zip
 ```
 
 It warns that `tests/entry/fuzz_setup.rl` doesn't compile. The website doesn't use that file. The last line has to start with `result: ok`.
