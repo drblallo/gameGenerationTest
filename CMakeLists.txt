@@ -87,6 +87,10 @@ add_custom_target(evaluate
   COMMAND "${CMAKE_COMMAND}" -E cat games.log
   USES_TERMINAL VERBATIM)
 
+# Runs every example in the skills for coding agents.
+add_custom_target(check-skills COMMAND ${tools} "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_skills.py"
+  USES_TERMINAL VERBATIM)
+
 add_custom_target(examples-check)
 function(check_example entry)
   set(file "${CMAKE_CURRENT_SOURCE_DIR}/examples/${entry}.rl")

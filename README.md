@@ -73,6 +73,7 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | `cmake --build build --target train` | Train a player for 8,192 decisions. This replaces `build/agent.pt`. |
 | `cmake --build build --target evaluate` | Use that checkpoint for five games and inspect moves and scores in `build/games.log`. |
 | `cmake --build build --target examples-check` | Check six reference entry points and test private handoffs. |
+| `cmake --build build --target check-skills` | Run every example in the [skills for coding agents](.agents/skills), and compare them with their copy in `.claude/skills`. Edit only `.agents/skills`, then run `python tools/check_skills.py --copy`. |
 
 Look in `build/train.log` for `eval/vs_random_win_rate`. The starter runs 8 environments × 64 steps per update. At 8,192 decisions that gives 16 updates and one evaluation at update 10 against random opponents over 64 games. In the `train` command, `--eval-interval` and `--eval-games` control that measurement. `--random-opponent-ratio` controls how often a random opponent participates during training. Compare with a random baseline in the same seats. Draws and first-move advantages can shift that baseline away from 50%.
 
