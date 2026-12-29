@@ -87,7 +87,7 @@ fun main() -> Int:
 ## Arrays
 
 `Int[3] row` has three numbers. In `BInt<0, 3>[4][2] board` the last size comes first when you read it:
-`board[row][column]`, with 2 rows of 4.
+`board[row][column]`, with 2 rows of 4. `for` doesn't go through an array: use `for i in range(3)` and `row[i]`.
 
 ```rl
 import bounded_arg

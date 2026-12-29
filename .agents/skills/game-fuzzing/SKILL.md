@@ -50,6 +50,12 @@ Test what a move changes in `tests/rules.rl`, with known moves.
 
 ## 2. Run
 
+Look first if the library of the fuzzers is there. If this prints nothing, see [When it doesn't build](#when-it-doesnt-build):
+
+```bash
+ls "$(clang --print-runtime-dir)" | grep fuzzer
+```
+
 ```bash
 cmake --build build --target fuzz
 ```
@@ -68,6 +74,25 @@ cmake -S . -B build -DFUZZ_RUNS=100000 -DFUZZ_SEED=7 -DFUZZ_MAX_LEN=4096
 ```
 
 The length is in bytes, and a move needs one or more. CMake remembers these numbers until you set them again.
+
+`fuzz` runs one mode after the other, which takes minutes for a large game. While you work, build both and run them side by side with
+few inputs:
+
+```bash
+cmake --build build --target build-fuzz-legal build-fuzz-bytes
+```
+
+```bash
+(cd build
+for mode in legal bytes; do
+  stdbuf -o0 ./fuzz-$mode-fuzzer -runs=500 -seed=42 -max_len=1024 -len_control=0 > fuzz-$mode.log 2>&1 &
+done
+for job in $(jobs -p); do wait $job || echo "a fuzzer stopped"; done
+tail -n 1 fuzz-legal.log fuzz-bytes.log)
+```
+
+At the end, run all 10,000 inputs of `fuzz`, or the same commands with `-runs=10000`. If a tool of yours stops commands after some
+minutes, run them in the background.
 
 ## 3. When it stops
 
@@ -106,7 +131,8 @@ cmake --build build --target fuzz-report
 ```
 
 It says for each mode how many moves the kept games had, how many were finished, how often each move was made, and how
-many acted in each phase. Look for a move with no entry, and a low number finished. Then allow longer inputs, or
+many acted in each phase. Look for a move with no entry, and a low number finished. For a quick count without the report, see
+[Play whole games](../rulebook-language/references/patterns.md#play-whole-games-and-replay-them). Then allow longer inputs, or
 start later with `after_setup()`. The numbers are about the games that the fuzzer kept, and not about all of them, so don't read
 them as balance.
 

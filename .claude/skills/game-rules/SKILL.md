@@ -104,6 +104,15 @@ fun score(Game g, Int player_id) -> Float:
 - Every game has to end, also if players only waste time. Limit offers in a turn, and the rounds of a game.
 - In every position that isn't the end, somebody has to have a legal move.
 
+### Only the rules?
+
+The interface, bots and experiments of the example use its moves, so they stop compiling with yours. If the designer wants only the rules for now:
+
+1. Remove `src/ui.rl`, `src/bot.rl`, `src/experiments.rl`, `tests/fuzz_ui.rl`, `tests/bots.rl`, `tests/experiments.rl` and
+   `tests/clicks.py`, if they are still those of the example. Git keeps them.
+2. In `CMakeLists.txt`, take `bots` and `experiments` out of the list of tests and out of `check`.
+3. Tell the designer that targets with a screen, such as `play` and `web`, don't work until there is an interface.
+
 ## 4. Test it like a skeptic
 
 The interpreter runs a test in a fraction of a second: `rlc tests/rules.rl -i src -i tests --interpret`. Write the tests from the
@@ -151,6 +160,13 @@ Cover each of these that the game has:
 - whole random games that end, and the same moves again with the same result. Copy that test from
   "Play whole games" in the skill `rulebook-language`
 
+For a large game:
+
+- Play random games as soon as the game compiles, before the detailed tests. They find stuck phases and crashes in minutes.
+- Put helpers into one file, such as `tests/table.rl`: one that plays the setup, and others that put pieces and cards where a test
+  needs them. Let them keep the invariants, for example by taking a card from the deck before they give it to a hand.
+- Before you change a rule because a test fails, read the brief again. Often the test is wrong.
+
 A test for a new rule should fail without the rule. A new file in `tests/` also needs a line in `CMakeLists.txt`, or nothing runs it.
 
 ```bash
@@ -162,6 +178,9 @@ cmake --build build --target check-scores
 ```
 
 ## 5. Write it down
+
+Do this last, when the rules no longer change. If the designer asked only for the code, ask before you write long texts, but always
+record open questions.
 
 - `rules/game.md` has the rules for players, who also read them during a match. The first paragraph introduces the game, and
   stands alone in lists of games.

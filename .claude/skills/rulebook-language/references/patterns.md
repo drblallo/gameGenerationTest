@@ -274,3 +274,16 @@ fun main() -> Int:
         seed = seed + 1
     return 0
 ```
+
+To see which moves random games never play, add `import serialization.print` and `print(chosen)`, play some hundred games, and
+count. Compile it first, because that is much faster than the interpreter for many games:
+
+```bash
+rlc tests/random_games.rl -i src -i tests -o build/random_games --O2
+```
+
+```bash
+build/random_games | grep -o '^[A-Za-z_]*' | sort | uniq -c | sort -n
+```
+
+A move that is missing or rare needs a test of its own in `tests/`. Take the `print` out again.

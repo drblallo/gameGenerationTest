@@ -104,6 +104,11 @@ Each of these compiles, or fails with a message that doesn't say why.
 10. **Loops have to end.** If players can repeat a move for ever, such as offering a trade, count and limit it.
 11. **Luck is a move**, never `RNG` in the rules. See [luck](references/patterns.md#luck-is-a-move).
 
+12. **Never name a function `can_X` if there is an `act X`** with the same arguments. For `act torch(ctx Board b)`, the compiler
+    makes its own `can_torch(Board)`, which answers `can torch(b)`. Yours replaces it without an error: the interpreter still
+    gives the right answer, the compiled game a wrong one, and `-g`, which the fuzzers use, crashes the compiler. Call it
+    `torch_ready`.
+
 There is no `elif`, `+=`, `pass` or `x if y else z`. Write `else if`, `x = x + 1`, a condition the other way around, and a
 normal `if`. Not every keyword is obvious: `actions`, `type`, `ref`, `of`, `gen`, `req`, `enable` and `system` can't be names.
 
@@ -116,6 +121,11 @@ normal `if`. Not every keyword is obvious: `actions`, `type`, `ref`, `of`, `gen`
 | `Could not find matching function equal(Color,Color)` | Trap 6 |
 | `Could not find matching function not(Int)` | `!x == 3` means `(!x) == 3`. Write `x != 3` or `!(x == 3)` |
 | `Could not find matching function enumerate` or `apply` | `import action` is missing |
+| `Could not find matching function range(Int)` | `import range` is missing |
+| `Could not find matching function init(Int[4])` | Arrays have no `init`. Their numbers start at 0, or set them in a loop |
+| `Could not find matching function append_all(BoundedVector` | Only `Vector` has it. Append one by one |
+| `For loop argument expression of type Int[2] has no method size()` | `for` doesn't take an array or `[1, 2]`. Use `to_vector([1, 2])`, or count with `range` |
+| `Segmentation fault` of `rlc` with `-g` | Trap 12 |
 | `No known type named AnyGameAction` | `@classes` is missing |
 | `Unexpected token: 'KeywordActions', expected 'Identifier'` | A keyword is used as a name |
 | `empty expression` | Something like `+=` or `pass`, which doesn't exist |

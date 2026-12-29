@@ -60,7 +60,7 @@ fun main() -> Int:
     return 0
 ```
 
-`Vector<T>` has the same functions without a limit, and `append_all`. Reading outside of a list, or `pop` on an empty one,
+`Vector<T>` has the same functions without a limit. Only it has `append_all`, and a `BoundedVector` doesn't. Reading outside of a list, or `pop` on an empty one,
 stops the program.
 
 ## Hidden values
