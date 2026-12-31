@@ -17,6 +17,7 @@ That page is long, so search it for the name. `import ui.scene` brings them all.
 | Something only at times | `When<is_last, widget, other>`. Without the second one, it shows nothing |
 | Whatever a variable of several types holds | `CurrentValue` |
 | Nothing | `Unseen` |
+| An empty place that can be clicked, such as a square over a picture of the board | `Boxed<Area{width: 60, height: 60}, Unseen>`. `Unseen` alone leaves nothing to click |
 
 A function with a condition, `fun hint(Game game) -> String { !game.is_done() }`, shows nothing while that is false.
 

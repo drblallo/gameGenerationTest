@@ -178,7 +178,7 @@ python tools/site.py upload "Shorter games"
 
 ### Check the zip before you upload it
 
-The website has Rulebook 0.6.3, like this repository. Its checker compiles the zip and plays test games on your computer:
+The website has Rulebook 0.6.4, like this repository. Its checker compiles the zip and plays test games on your computer:
 
 ```bash
 curl -o build/rulebook_check.pyz https://rulebookhub.org/rulebook_check.pyz

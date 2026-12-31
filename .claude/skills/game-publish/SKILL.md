@@ -40,7 +40,7 @@ PATH="$PWD/.venv/bin:$PATH" python build/rulebook_check.pyz build/game.zip
 ```
 
 - The last line has to begin with `result: ok`. `result: unsure` means that it couldn't play the game. It isn't a pass: read the line above it.
-- `This rlc is too old` means: upgrade with `python -m pip install --upgrade -r requirements.txt`. The website uses Rulebook 0.6.3 or newer.
+- `This rlc is too old` means: upgrade with `python -m pip install --upgrade -r requirements.txt`. The website uses Rulebook 0.6.4 or newer.
 - Read the warnings, and tell the designer about those that you leave. That `tests/entry/fuzz_setup.rl` doesn't compile is
   fine. That a test game was stopped after 100,000 moves isn't: the game may never end.
 - Download the checker again now and then. It runs the code of the game, so use it only on games that you trust.

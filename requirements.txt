@@ -1,4 +1,4 @@
-rl_language>=0.6.3
+rl_language>=0.6.4
 ziglang==0.17.1
 playwright>=1.50
 cmake>=3.24,<5

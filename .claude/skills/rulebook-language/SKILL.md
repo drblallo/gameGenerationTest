@@ -5,7 +5,7 @@ description: Write, read or debug Rulebook (.rl) code, the language of the rlc c
 
 # Rulebook, the language
 
-Checked with Rulebook 0.6.3 (`pip show rl_language` or `rl_language_core` tells yours). If this text and the installed
+Checked with Rulebook 0.6.4 (`pip show rl_language` or `rl_language_core` tells yours). If this text and the installed
 compiler disagree, the compiler is right.
 
 ## Read more only when you need it

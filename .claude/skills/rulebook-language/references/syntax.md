@@ -167,5 +167,5 @@ fun main() -> Int:
 ## Beyond games
 
 Templates, traits, compile-time functions, reflection, `map` and format strings exist, and rules rarely need them. The
-[language reference](https://github.com/drblallo/rlc/blob/2f480bb65a14748ff68f95ec4adbfc5c3ba6d8ba/docs/sphinx_doc/language-reference.md)
+[language reference](https://github.com/drblallo/rlc/blob/13efc819af01d472183290e8f51562d8d12ed0bb/docs/sphinx_doc/language-reference.md)
 is long, so search it for the section. One of its enum examples uses `==` without defining it, which doesn't compile.
