@@ -178,7 +178,7 @@ python tools/site.py upload "Shorter games"
 
 ### Check the zip before you upload it
 
-The website has Rulebook 0.6.1, like this repository. Its checker compiles the zip and plays test games on your computer:
+The website has Rulebook 0.6.3, like this repository. Its checker compiles the zip and plays test games on your computer:
 
 ```bash
 curl -o build/rulebook_check.pyz https://rulebookhub.org/rulebook_check.pyz
@@ -196,7 +196,7 @@ The types that experiments return are in [tools/site/experiment_types.rl](tools/
 
 ## Useful Rulebook techniques
 
-Press **A** in the browser to inspect legal moves, and use `ActionButtons<GameTake>` to generate the starter's choices. `Computed<status, Label<Text{}>>` shows text made by a function, and `PictureOf<"light_{}.png", 50, 60>` chooses a picture by a number. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
+Press **A** in the browser to inspect legal moves, and use `ActionButtons<GameTake>` to generate the starter's choices. `Computed<status, Label<Text{}>>` shows text made by a function, and `PictureOf<"light_{}.png", 50, 60>` chooses a picture by the name of an enum value. See [the starter UI](src/ui.rl). For shared-screen privacy, try `cmake --build build --target hotseat`.
 
 ### More things the interface can do
 

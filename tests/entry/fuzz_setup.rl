@@ -4,5 +4,5 @@ import invariants
 import entry.fuzz_legal
 
 fun<G, A, Groups> fuzz_setup(G game, A any, Groups groups, Vector<Byte> input, Int printed):
-    if game is Game:
-        fuzz_legal(after_setup(), any, groups, input, printed)
+  if game is Game:
+    fuzz_legal(after_setup(), any, groups, input, printed)

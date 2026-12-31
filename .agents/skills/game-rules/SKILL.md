@@ -56,25 +56,25 @@ import bounded_arg
 
 @classes
 act play() -> Game:
-    frm acting = -1
-    frm winner = -1
-    frm gold : BInt<0, 30>[2]
-    frm round = 0
-    while round < 4:
-        acting = -1
-        act roll(BInt<1, 7> die)
-        frm found = die.value
-        acting = round % 2
-        actions:
-            act keep()
-                gold[acting] = gold[acting] + found
-            act give_away() { found > 3 }
-                gold[1 - acting] = gold[1 - acting] + found
-        round = round + 1
-    if gold[0] > gold[1]:
-        winner = 0
-    else if gold[1] > gold[0]:
-        winner = 1
+  frm acting = -1
+  frm winner = -1
+  frm gold : BInt<0, 30>[2]
+  frm round = 0
+  while round < 4:
+    acting = -1
+    act roll(BInt<1, 7> die)
+    frm found = die.value
+    acting = round % 2
+    actions:
+      act keep()
+        gold[acting] = gold[acting] + found
+      act give_away() { found > 3 }
+        gold[1 - acting] = gold[1 - acting] + found
+    round = round + 1
+  if gold[0] > gold[1]:
+    winner = 0
+  else if gold[1] > gold[0]:
+    winner = 1
 ```
 
 ```rl
@@ -82,21 +82,21 @@ act play() -> Game:
 import game
 
 fun get_num_players() -> Int:
-    return 2
+  return 2
 
 # Who acts, from 0. -1 while luck decides, and -4 when the game is over.
 fun get_current_player(Game g) -> Int:
-    if g.is_done():
-        return -4
-    return g.acting
+  if g.is_done():
+    return -4
+  return g.acting
 
 # The highest score wins, and equal ones are a tie.
 fun score(Game g, Int player_id) -> Float:
-    if !g.is_done() or g.winner == -1:
-        return 0.0
-    if g.winner == player_id:
-        return 1.0
-    return -1.0
+  if !g.is_done() or g.winner == -1:
+    return 0.0
+  if g.winner == player_id:
+    return 1.0
+  return -1.0
 ```
 
 - There can be 1 to 6 players. If people choose how many, see [references/player-count.md](references/player-count.md).
@@ -114,30 +114,30 @@ brief, not from your code, and replace those of the example:
 import training
 
 fun roll(Game g, Int eyes):
-    let die : BInt<1, 7>
-    die.value = eyes
-    assert(can g.roll(die), "luck can roll it")
-    g.roll(die)
+  let die : BInt<1, 7>
+  die.value = eyes
+  assert(can g.roll(die), "luck can roll it")
+  g.roll(die)
 
 fun main() -> Int:
-    let g = play()
-    assert(get_current_player(g) == -1, "luck begins")
-    roll(g, 3)
-    assert(get_current_player(g) == 0 and !(can g.give_away()), "3 is too small to give away")
-    let before = g
-    assert(equal(before, g) and can g.keep(), "asking changed nothing")
-    g.keep()
-    assert(g.gold[0] == 3 and g.gold[1] == 0, "kept")
-    roll(g, 4)
-    g.give_away()
-    assert(g.gold[0] == 7, "player 1 gave it away")
-    roll(g, 1)
-    g.keep()
-    roll(g, 1)
-    g.keep()
-    assert(g.is_done() and get_current_player(g) == -4, "after four rounds")
-    assert(score(g, 0) == 1.0 and score(g, 1) == -1.0, "8 against 1")
-    return 0
+  let g = play()
+  assert(get_current_player(g) == -1, "luck begins")
+  roll(g, 3)
+  assert(get_current_player(g) == 0 and !(can g.give_away()), "3 is too small to give away")
+  let before = g
+  assert(equal(before, g) and can g.keep(), "asking changed nothing")
+  g.keep()
+  assert(g.gold[0] == 3 and g.gold[1] == 0, "kept")
+  roll(g, 4)
+  g.give_away()
+  assert(g.gold[0] == 7, "player 1 gave it away")
+  roll(g, 1)
+  g.keep()
+  roll(g, 1)
+  g.keep()
+  assert(g.is_done() and get_current_player(g) == -4, "after four rounds")
+  assert(score(g, 0) == 1.0 and score(g, 1) == -1.0, "8 against 1")
+  return 0
 ```
 
 Cover each of these that the game has:

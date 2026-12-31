@@ -19,14 +19,14 @@ import bounded_arg
 
 @classes
 act play() -> Game:
-    frm lights : BInt<0, 8>
-    frm player : BInt<0, 2>
-    lights.value = 7
-    while lights.value > 0:
-        act take(BInt<1, 3> amount) { amount.value <= lights.value }
-        lights.value = lights.value - amount.value
-        if lights.value != 0:
-            player.value = 1 - player.value
+  frm lights : BInt<0, 8>
+  frm player : BInt<0, 2>
+  lights.value = 7
+  while lights.value > 0:
+    act take(BInt<1, 3> amount) { amount.value <= lights.value }
+    lights.value = lights.value - amount.value
+    if lights.value != 0:
+      player.value = 1 - player.value
 ```
 
 ```rl
@@ -34,41 +34,41 @@ act play() -> Game:
 import game
 
 fun legal_moves(Game g) -> Vector<AnyGameAction>:
-    let legal : Vector<AnyGameAction>
-    let any : AnyGameAction
-    for move in enumerate(any):
-        if can apply(move, g):
-            legal.append(move)
-    return legal
+  let legal : Vector<AnyGameAction>
+  let any : AnyGameAction
+  for move in enumerate(any):
+    if can apply(move, g):
+      legal.append(move)
+  return legal
 
 # Plays any legal move.
 fun bot_random(Game g, Int player, Int luck) -> AnyGameAction:
-    let legal = legal_moves(g)
-    return legal.get(luck % legal.size())
+  let legal = legal_moves(g)
+  return legal.get(luck % legal.size())
 
 # How good a position is for a player. Change this for your game.
 fun value_for(Game g, Int player) -> Int:
-    if g.is_done():
-        if g.player.value == player:
-            return 100
-        return -100
-    if g.lights.value % 3 == 0:
-        return 10
-    return 0
+  if g.is_done():
+    if g.player.value == player:
+      return 100
+    return -100
+  if g.lights.value % 3 == 0:
+    return 10
+  return 0
 
 # Tries every move, and takes the one that looks best right after it.
 fun bot_careful(Game g, Int player, Int luck) -> AnyGameAction:
-    let legal = legal_moves(g)
-    let best = legal.get(luck % legal.size())
-    let best_value = -1000
-    for move in legal:
-        let after = g
-        apply(move, after)
-        let value = value_for(after, player)
-        if value > best_value:
-            best_value = value
-            best = move
-    return best
+  let legal = legal_moves(g)
+  let best = legal.get(luck % legal.size())
+  let best_value = -1000
+  for move in legal:
+    let after = g
+    apply(move, after)
+    let value = value_for(after, player)
+    if value > best_value:
+      best_value = value
+      best = move
+  return best
 ```
 
 - Return a **legal** move in every position, in much less than a second. One illegal move makes the build of the website fail.
@@ -85,25 +85,25 @@ Test every bot over whole games, in every seat and with different luck, in `test
 import bot
 
 fun main() -> Int:
-    let wins = 0
-    let seed = 0
-    while seed != 40:
-        let g = play()
-        let luck = seed + 0
-        while !g.is_done():
-            let move : AnyGameAction
-            if g.player.value == 0:
-                move = bot_careful(g, 0, luck)
-            else:
-                move = bot_random(g, 1, luck)
-            assert(can apply(move, g), "a bot chose an illegal move")
-            apply(move, g)
-            luck = (luck * 31 + 17) % 10007
-        if g.player.value == 0:
-            wins = wins + 1
-        seed = seed + 1
-    assert(wins == 40, "seven lights are won for whoever starts well")
-    return 0
+  let wins = 0
+  let seed = 0
+  while seed != 40:
+    let g = play()
+    let luck = seed + 0
+    while !g.is_done():
+      let move : AnyGameAction
+      if g.player.value == 0:
+        move = bot_careful(g, 0, luck)
+      else:
+        move = bot_random(g, 1, luck)
+      assert(can apply(move, g), "a bot chose an illegal move")
+      apply(move, g)
+      luck = (luck * 31 + 17) % 10007
+    if g.player.value == 0:
+      wins = wins + 1
+    seed = seed + 1
+  assert(wins == 40, "seven lights are won for whoever starts well")
+  return 0
 ```
 
 Then offer the designer a game against it. `cmake -S . -B build -DBOT=careful` chooses which one, and `play-bot` starts it.
@@ -147,18 +147,18 @@ import rng
 # One to three lights fewer
 # Shows whether the number of lights decides who wins.
 fun configure_fewer_lights(RNG rng) -> Game:
-    let g = play()
-    g.lights.value = g.lights.value - rng.randint(1, 4)
-    return g
+  let g = play()
+  g.lights.value = g.lights.value - rng.randint(1, 4)
+  return g
 
 fun main() -> Int:
-    let seed = 0
-    while seed != 30:
-        let number = seed + 0            # make_rng changes the variable that it gets
-        let g = configure_fewer_lights(make_rng(number))
-        assert(g.lights.value >= 4 and g.lights.value <= 6, "1, 2 or 3 fewer")
-        seed = seed + 1
-    return 0
+  let seed = 0
+  while seed != 30:
+    let number = seed + 0 # make_rng changes the variable that it gets
+    let g = configure_fewer_lights(make_rng(number))
+    assert(g.lights.value >= 4 and g.lights.value <= 6, "1, 2 or 3 fewer")
+    seed = seed + 1
+  return 0
 ```
 
 - Nobody checks the position, so keep it one that could happen: what a player gets comes from the bank.

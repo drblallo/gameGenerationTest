@@ -5,7 +5,7 @@ description: Write, read or debug Rulebook (.rl) code, the language of the rlc c
 
 # Rulebook, the language
 
-Checked with Rulebook 0.6.1 (`pip show rl_language` or `rl_language_core` tells yours). If this text and the installed
+Checked with Rulebook 0.6.3 (`pip show rl_language` or `rl_language_core` tells yours). If this text and the installed
 compiler disagree, the compiler is right.
 
 ## Read more only when you need it
@@ -28,24 +28,24 @@ import bounded_arg
 
 @classes
 act play() -> Game:
-    frm lights : BInt<0, 8>
-    frm player : BInt<0, 2>
-    lights = 7
-    while lights.value > 0:
-        act take(BInt<1, 3> amount) { amount.value <= lights.value }
-        lights.value = lights.value - amount.value
-        if lights.value != 0:
-            player.value = 1 - player.value
+  frm lights : BInt<0, 8>
+  frm player : BInt<0, 2>
+  lights = 7
+  while lights.value > 0:
+    act take(BInt<1, 3> amount) { amount.value <= lights.value }
+    lights.value = lights.value - amount.value
+    if lights.value != 0:
+      player.value = 1 - player.value
 
 fun main() -> Int:
-    let g = play()
-    let two : BInt<1, 3>
-    two.value = 2
-    assert(can g.take(two), "taking two is legal")
-    g.take(two)
-    assert(g.lights.value == 5 and g.player.value == 1, "the turn passes")
-    assert(!g.is_done(), "lights are left")
-    return 0
+  let g = play()
+  let two : BInt<1, 3>
+  two.value = 2
+  assert(can g.take(two), "taking two is legal")
+  g.take(two)
+  assert(g.lights.value == 5 and g.player.value == 1, "the turn passes")
+  assert(!g.is_done(), "lights are left")
+  return 0
 ```
 
 - `{ ... }` after a move says when it is legal. Commas mean "and", and are checked from left to right. Write a rule only
@@ -57,10 +57,10 @@ fun main() -> Int:
 
   ```
   actions:
-      act draw_card()
-          cards = cards + 1
-      act stop() { cards > 0 }
-          return
+    act draw_card()
+      cards = cards + 1
+    act stop() { cards > 0 }
+      return
   ```
 
 - `@classes` makes a type for each move, `GameTake` for `take`, and `AnyGameAction` for all of them. Put it right above

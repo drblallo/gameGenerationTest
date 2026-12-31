@@ -30,32 +30,54 @@ import ui.scene
 
 @classes
 act play() -> Game:
-    frm lights : BInt<0, 8>
-    lights = 7
-    while lights.value > 0:
-        act take(BInt<1, 3> amount) { amount.value <= lights.value }
-        lights.value = lights.value - amount.value
+  frm lights : BInt<0, 8>
+  lights = 7
+  while lights.value > 0:
+    act take(BInt<1, 3> amount) { amount.value <= lights.value }
+    lights.value = lights.value - amount.value
 
 fun status(Game game) -> String:
-    if game.is_done():
-        return "The last light is gone"s
-    return to_string(game.lights.value) + " lights are left"s
+  if game.is_done():
+    return "The last light is gone"s
+  return to_string(game.lights.value) + " lights are left"s
 
 map button_content:
-    GameTake -> Field<GameTake.amount, Label<Text{prefix: "Take "}>>
+  GameTake -> Field<GameTake.amount, Label<Text{prefix: "Take "}>>
 
 map to_scene:
-    Game -> Column<Computed<status, Label<Text{}>>, ActionButtons<GameTake>>
+  Game -> Column<Computed<status, Label<Text{}>>, ActionButtons<GameTake>>
 ```
 
 In a project, the game is in `src/game.rl`, and `src/ui.rl` begins with `import game` and `import ui.scene`. `act take` is
 called `GameTake` here.
 
 - `Field<Game.board>` takes one step, from the type that is shown there. For more, nest it:
-  `Field<Game.board, Field<Board.slots>>`, and not `Field<Game.board.slots>`.
+  `Field<Game.board, Field<Board.slots>>`, and not `Field<Game.board.slots>`. Or give `Board` a rule of its own.
 - `Computed<f, widget>` shows what a function returns. The function must not change the game, and **arguments are references**, so
   copy before you count something down. It can't share its name with another function.
 - A part without a rule gets a plain look, so begin with one rule and add more.
+
+## One rule for each type
+
+Let the rule for `Game` say only where things go, and give each type and field a rule for how it looks:
+
+```
+map to_scene:
+  Game -> Column<Field<Game.panels>, Field<Game.board>, ActionButtons<GamePass>>
+  Game.board -> Grid2D
+  Mark -> Switch<Square<Style{}>, Square<Style{text: "X"}>, Square<Style{text: "O"}>>
+  Panel -> Row<Field<Panel.name>, Field<Panel.points>>
+
+map simulation_events:
+  for<X, Y> Game.board[Y][X] -> OnClick<GameMark, X, Y>
+```
+
+- `Mark` is every value of that type, `Panel.points` that field, and `Game.hands[Int]` each element. The more exact one wins.
+- So don't copy an array in a function, nor work out the place of a click: `for<X, Y>` gives it.
+- Rules also draw what a function or a move holds: `Computed<panels, Grid<3>>` uses the rule for `Panel`, and in `map button_content`
+  `GamePlay -> Field<GamePlay.card>` the one for `Card`. An `enum` often replaces a number and a function that explains it.
+- A `using` name isn't a type of its own: a rule for `using Card = BInt<0, 52>` is for every `BInt<0, 52>`.
+- What reads better as one tree can stay one. Name the parts of a large tree: `using Tiles = Layers<...>`.
 
 ## Work on text first
 

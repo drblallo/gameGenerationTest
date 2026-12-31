@@ -18,28 +18,28 @@ import bounded_arg
 
 @classes
 act play() -> Game:
-    frm deck = 5
-    frm hands : Int[2]
-    frm player : BInt<0, 2>
-    while deck > 0:
-        act draw_cards(BInt<1, 3> amount) { amount.value <= deck }
-        deck = deck - amount.value
-        hands[player.value] = hands[player.value] + amount.value
-        player.value = 1 - player.value
+  frm deck = 5
+  frm hands : Int[2]
+  frm player : BInt<0, 2>
+  while deck > 0:
+    act draw_cards(BInt<1, 3> amount) { amount.value <= deck }
+    deck = deck - amount.value
+    hands[player.value] = hands[player.value] + amount.value
+    player.value = 1 - player.value
 
 fun check(Game g):
-    assert(g.deck + g.hands[0] + g.hands[1] == 5, "a card is lost or doubled")
-    assert(g.deck >= 0, "fewer cards than none")
-    assert(g.is_done() == (g.deck == 0), "the end")
+  assert(g.deck + g.hands[0] + g.hands[1] == 5, "a card is lost or doubled")
+  assert(g.deck >= 0, "fewer cards than none")
+  assert(g.is_done() == (g.deck == 0), "the end")
 
 fun main() -> Int:
-    let g = play()
-    check(g)
-    let two : BInt<1, 3>
-    two.value = 2
-    g.draw_cards(two)
-    check(g)
-    return 0
+  let g = play()
+  check(g)
+  let two : BInt<1, 3>
+  two.value = 2
+  g.draw_cards(two)
+  check(g)
+  return 0
 ```
 
 Good ones: cards and coins add up, each piece is in one place, numbers are inside of their limits, each index fits its list, and

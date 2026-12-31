@@ -6,8 +6,8 @@
 
 ```
 map simulation_events:
-    for<X, Y> Game.board[Y][X] -> OnClick<GameMark, X, Y>
-    for<I> Game.units[I] -> Events<OnClick<Select<"unit">, I>, OnRightClick<GameShoot, Selected<"unit">, I>>
+  for<X, Y> Game.board[Y][X] -> OnClick<GameMark, X, Y>
+  for<I> Game.units[I] -> Events<OnClick<Select<"unit">, I>, OnRightClick<GameShoot, Selected<"unit">, I>>
 ```
 
 | Event | What it does |
@@ -42,9 +42,9 @@ Buttons ask `map argument` instead. One argument may be left without a rule: it 
 
 ```
 map argument:
-    GameHeal.unit -> Selected<"unit">
-    GameHeal.amount -> Constant<1>
-    GameMove.position.x -> Constant<3>
+  GameHeal.unit -> Selected<"unit">
+  GameHeal.amount -> Constant<1>
+  GameMove.position.x -> Constant<3>
 ```
 
 `GameMove.position.x` is a field of an argument that is a class. A click can't fill in a list or a text, so give moves no such arguments.
@@ -69,30 +69,30 @@ import ui.scene
 
 @classes
 act play() -> Game:
-    frm gold = 5
-    act buy(BInt<0, 3> kind) { kind.value < gold }
+  frm gold = 5
+  act buy(BInt<0, 3> kind) { kind.value < gold }
 
 cls Offer:
-    String text
-    Int kind
+  String text
+  Int kind
 
 cls Offers:
-    Vector<Offer> list
+  Vector<Offer> list
 
 fun offers(Game game) -> Offers:
-    let result : Offers
-    let kind = 0
-    while kind != 3:
-        let offer : Offer
-        offer.text = "Ship "s + to_string(kind)
-        offer.kind = kind
-        result.list.append(offer)
-        kind = kind + 1
-    return result
+  let result : Offers
+  let kind = 0
+  while kind != 3:
+    let offer : Offer
+    offer.text = "Ship "s + to_string(kind)
+    offer.kind = kind
+    result.list.append(offer)
+    kind = kind + 1
+  return result
 
 map to_scene:
-    Game -> Computed<offers, Field<Offers.list, List<Framed<Field<Offer.text>>>>>
+  Game -> Computed<offers, Field<Offers.list, List<Framed<Field<Offer.text>>>>>
 
 map simulation_events:
-    for<I> Offers.list[I] -> OnClick<GameBuy, Get<I, Offer.kind>>
+  for<I> Offers.list[I] -> OnClick<GameBuy, Get<I, Offer.kind>>
 ```

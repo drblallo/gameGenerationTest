@@ -41,27 +41,27 @@ import observation
 
 @classes
 act play() -> Game:
-    frm deck : Hidden<BInt<0, 6>>
-    frm hand : HiddenInformation<BInt<0, 6>>
-    hand.set_visible_by_player(1)
-    act go()
+  frm deck : Hidden<BInt<0, 6>>
+  frm hand : HiddenInformation<BInt<0, 6>>
+  hand.set_visible_by_player(1)
+  act go()
 
 fun seen_by(Game g, Int player) -> Vector<Float>:
-    let result : Vector<Float>
-    result.resize(observation_tensor_size(g))
-    to_observation_tensor(g, player, result)
-    return result
+  let result : Vector<Float>
+  result.resize(observation_tensor_size(g))
+  to_observation_tensor(g, player, result)
+  return result
 
 fun main() -> Int:
-    let g = play()
-    let other = g
-    other.hand.value.value = 4
-    assert(equal(seen_by(g, 0), seen_by(other, 0)), "player 0 can't see the hand of player 1")
-    assert(!equal(seen_by(g, 1), seen_by(other, 1)), "player 1 sees it")
-    other = g
-    other.deck.value.value = 3
-    assert(equal(seen_by(g, 1), seen_by(other, 1)), "nobody sees the deck")
-    return 0
+  let g = play()
+  let other = g
+  other.hand.value.value = 4
+  assert(equal(seen_by(g, 0), seen_by(other, 0)), "player 0 can't see the hand of player 1")
+  assert(!equal(seen_by(g, 1), seen_by(other, 1)), "player 1 sees it")
+  other = g
+  other.deck.value.value = 3
+  assert(equal(seen_by(g, 1), seen_by(other, 1)), "nobody sees the deck")
+  return 0
 ```
 
 Change the secret so that the position could still happen, and look at fields that are calculated from it. Legal moves can leak too.
