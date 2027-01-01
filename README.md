@@ -14,7 +14,9 @@ This is a workspace for **one game**. You supply the coding agent. Saving a docu
 
 > Read AGENTS.md and docs/brief.md. Set up the local tools. Explain one turn back to me and ask about any missing rules. Replace the starter with my game. Implement and test the simulation, fuzz it, then build a playable interface. Add a bot and experiments for the website. Show me how to play and what you checked.
 
-For a revision, try “Let players spend their last two coins to move again. Update the rules and tests, try to find an infinite turn, and show me what changes on screen.”
+For a change to how it looks, say what you see and what you want: “Make the lights larger, and put the buttons above them.” Your agent changes only that, as [its skill for changes](.agents/skills/game-update/SKILL.md) says.
+
+For a revision of the rules, try “Let players spend their last two coins to move again. Update the rules and tests, try to find an infinite turn, and show me what changes on screen.”
 
 ## Try the starter
 
@@ -67,6 +69,7 @@ Run these commands yourself or ask the agent to run them in order. Each target r
 | `cmake --build build --target preview` | Take a picture of the opening screen, also without a display. |
 | `cmake --build build --target clicks` | Play the page with the mouse in a real browser, and check the game after each click. |
 | `cmake --build build --target play` | Open the game for human players. |
+| `cmake --build build --target play-live` | Open the game in a window that draws it again each time `src/ui.rl` is saved. Hold Ctrl and click a widget to open its code. |
 | `cmake --build build --target play-bot` | Play against the expert bot. |
 | `cmake --build build --target zip` | Pack the game for the website into `build/game.zip`. |
 | `cmake --build build --target check-scores` | Check player IDs and rewards for both winners before training. |
@@ -130,7 +133,7 @@ cmake --build build --target layout
 ```
 
 ```text
-Game: Column  8,8 459x176    (ui.rl:34:13)
+Game: Column  8,8 459x176    (ui.rl:36:11)
   Computed<status> > Label "Player 1, take one or two of the 7 lights"  8,8 459x19
   ...
   ActionButtons  8,149 172x35
@@ -166,19 +169,23 @@ There are three ways to add it. Create the game under **Build** on the website f
 
 1. **By hand.** Run `cmake --build build --target zip` and upload `build/game.zip`.
 2. **From GitHub.** Paste the address of your public copy of this repository. Import again after a push.
-3. **By your agent.** Make a key on the Build page and give your agent the prompt it shows. With the two lines from it in the terminal, this adds a version, waits, and prints the result or the build error:
+3. **By your agent.** Make a key on the Build page and give your agent the prompt it shows. With the two lines from it in the terminal, this puts all files in the draft, waits, and prints the result or the build error:
 
 ```bash
 python tools/site.py upload "Shorter games"
 ```
 
-`python tools/site.py status` shows the newest version again, and `python tools/site.py download` gets its files as `build/latest.zip`. Keep the key out of Git. It can't play or delete anything: you do that on the website, where you also run the experiments.
+Only you see the draft, and it can change as often as you like. Players get it when it is released.
 
-`python tools/site.py set` shows which version players get, and the settings of the game. `python tools/site.py set live=3` publishes version 3, and `share_code=on` lets everybody download its code. That only works if you allow agents to publish, when you create the game or in its Settings on the website, and your agent only does it when you ask it to.
+After a small change, `python tools/site.py send src/ui.rl` sends only that file. If you have opened "Change how it looks" in a match on the website, the board there follows within seconds, so you can watch your agent work. `python tools/site.py compare` lists the files that you changed on the website and not here.
+
+`python tools/site.py status` shows the draft again, or the newest version if there is none, and `python tools/site.py download` gets its files as `build/latest.zip`. Keep the key out of Git. It can't play or delete anything: you do that on the website, where you also run the experiments.
+
+`python tools/site.py set` shows which version players get, and the settings of the game. `python tools/site.py set live=draft` releases the draft, and `share_code=on` lets everybody download its code. That only works if you allow agents to publish, when you create the game or in its Settings on the website, and your agent only does it when you ask it to.
 
 ### Check the zip before you upload it
 
-The website has Rulebook 0.6.4, like this repository. Its checker compiles the zip and plays test games on your computer:
+The website has Rulebook 0.7.0, like this repository. Its checker compiles the zip and plays test games on your computer:
 
 ```bash
 curl -o build/rulebook_check.pyz https://rulebookhub.org/rulebook_check.pyz

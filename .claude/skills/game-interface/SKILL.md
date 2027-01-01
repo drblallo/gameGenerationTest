@@ -138,7 +138,8 @@ stdbuf -o0 build/trace/ui -detect_leaks=0 build/crash-HASH 2>&1 | sed '/ERROR: l
 ```
 
 The lines `click N`, `move N` and `player N` in it are commands for `play_ui`. After the fix, run the saved input and `fuzz-ui`
-again. Don't make a legal move illegal to silence it. If a move shouldn't have a button, ask the designer.
+again. Don't make a legal move illegal to silence it. If a move shouldn't have a button, ask the designer. Then name it in
+`fun needs_no_click(AnyGameAction action) -> Bool:` in `ui.rl`, with `return action is GameSkip`.
 
 ## When the rules of the interface don't fit
 

@@ -16,9 +16,10 @@ The details are in skills. **Open the one for your step before you begin it**, a
 | 3. Draw it and make it playable | [game-interface](.agents/skills/game-interface/SKILL.md) |
 | 4. Computer players, and charts that answer questions | [game-bots-experiments](.agents/skills/game-bots-experiments/SKILL.md) |
 | 5. Check it for the website, and send it there | [game-publish](.agents/skills/game-publish/SKILL.md) |
+| Later: change a game that already works, such as how it looks | [game-update](.agents/skills/game-update/SKILL.md) |
 | Only on request: train a neural network | [game-training](.agents/skills/game-training/SKILL.md) |
 
-Work in this order. Don't draw while a test or a fuzzer of the rules fails.
+Work in this order for a new game. For a change to one that works, begin with `game-update`. Don't draw while a test or a fuzzer of the rules fails.
 
 ## Each request
 

@@ -1,6 +1,6 @@
 ---
 name: game-publish
-description: Put a Rulebook game on the website rulebookhub.org, or fix why it won't build there. Use for making and checking build/game.zip, uploading a version with a key, sending only new experiments, reading build errors, downloading a version, publishing one, and changing settings such as share_code. Only publishes or shares when the designer asks for it.
+description: Put a Rulebook game on the website rulebookhub.org, or fix why it won't build there. Use for making and checking build/game.zip, uploading a version with a key, sending all files or only new experiments, reading build errors, downloading a version, releasing the draft, and changing settings such as share_code. Only publishes or shares when the designer asks for it.
 ---
 
 # Put the game on the website
@@ -25,7 +25,7 @@ Names have letters, digits, `-` and `_`. All files together can have 20 MB, and 
 
 ## 1. Check it here
 
-Uploading costs one of the versions that the designer has in a day, and waiting. The checker of the website finds the same in seconds:
+Uploading means waiting. The checker of the website finds the same in seconds:
 
 ```bash
 cmake --build build --target check && cmake --build build --target zip
@@ -40,7 +40,7 @@ PATH="$PWD/.venv/bin:$PATH" python build/rulebook_check.pyz build/game.zip
 ```
 
 - The last line has to begin with `result: ok`. `result: unsure` means that it couldn't play the game. It isn't a pass: read the line above it.
-- `This rlc is too old` means: upgrade with `python -m pip install --upgrade -r requirements.txt`. The website uses Rulebook 0.6.4 or newer.
+- `This rlc is too old` means: upgrade with `python -m pip install --upgrade -r requirements.txt`. The website uses Rulebook 0.7.0 or newer.
 - Read the warnings, and tell the designer about those that you leave. That `tests/entry/fuzz_setup.rl` doesn't compile is
   fine. That a test game was stopped after 100,000 moves isn't: the game may never end.
 - Download the checker again now and then. It runs the code of the game, so use it only on games that you trust.
@@ -60,30 +60,33 @@ export RULEBOOK_KEY=... RULEBOOK_GAME=...
 python tools/site.py upload "Shorter games"
 ```
 
-That makes the zip, sends it, waits, and prints the result. The title says what changed, for people. Never write the key into a file,
+That makes the zip, sends it, waits, and prints the result. It replaces **all** files of the draft, which only the designer sees. Send it as often as
+you like: it becomes a version when it is released. The title says what changed, for people. Never write the key into a file,
 a commit, a log or a message.
 
 | Command | What it does |
 | --- | --- |
-| `python tools/site.py status` | The newest version, and its error if it failed |
-| `python tools/site.py download` | Its files, as `build/latest.zip`. Do this first if others work on the game too, because a new version replaces **all** files |
+| `python tools/site.py compare` | Which files are different on the website. Do this first, because the designer can change them there |
+| `python tools/site.py send src/ui.rl` | Sends only these files. See the skill `game-update` |
+| `python tools/site.py status` | The draft, or the newest version without one, and its error if it failed |
+| `python tools/site.py download` | The files of the same, as `build/latest.zip` |
 
 `state: ready` means that it compiled and that test games ran. It doesn't mean that the rules are right. Players don't get it yet.
 
 ### Only the experiments changed
 
-Then no new version is needed. Send the whole `src/experiments.rl`. What it imports has to be there already:
+Then nothing has to be released. Send the whole file. What it imports has to be there already:
 
 ```bash
-curl -sS --fail-with-body -H "Authorization: Bearer $RULEBOOK_KEY" --data-binary @src/experiments.rl "$RULEBOOK_GAME/versions/latest/experiments"
+python tools/site.py send src/experiments.rl
 ```
 
-Then look at `status` until it says `ready`. If they fail, the ones before stay.
+If they fail, the ones before stay.
 
-## 3. Publish, only when asked
+## 3. Release, only when asked
 
-Making a version live shows it to everybody, and sharing the code lets everybody download it. **Do it only when the designer asks for exactly that.**
-"Fix the bug" or "upload it" isn't a request to publish.
+Releasing the draft shows it to everybody, and sharing the code lets everybody download it. **Do it only when the designer asks for exactly that.**
+"Fix the bug" or "upload it" isn't a request to release it.
 
 ```bash
 python tools/site.py set
@@ -93,10 +96,12 @@ shows the settings, and whether `agents may publish`. If not, the designer can a
 
 | Setting | Meaning |
 | --- | --- |
-| `live=3` | Players get version 3, which has to be `ready`. An older number goes back |
+| `live=draft` | Releases the draft, which has to be `ready`. `status` says what that does: a new version if the rules or the interface changed, and otherwise an update of the live one |
+| `live=3` | Goes back to version 3 |
 | `private_matches=on` | Players can keep a match to themselves |
 | `share_code=on` | Everybody can read and download the code |
 | `share_experiments=on` | Everybody sees the results |
+| `share_bots=on` | Everybody sees the bots and how strong they are, and can let them play a tournament |
 
 Several can go into one `python tools/site.py set ...`. Afterwards, tell the designer what is live now.
 
@@ -120,5 +125,6 @@ Reproduce it here first, fix the cause, run `check` and the checker, and send it
 | --- | --- |
 | 400 | The zip can't be used, or there is no such setting |
 | 401, 403 | The key is wrong, old or for another game, or publishing isn't allowed. Ask the designer |
-| 409 | Not now: a version is still being built, nothing changed, a limit is used up, or the designer has to accept the user agreement |
+| 404 | There is no such version, or no draft |
+| 409 | Not now: the draft isn't ready, nothing changed, a limit is used up, or the designer has to accept the user agreement |
 | 413 | The zip is too large |

@@ -36,7 +36,7 @@ fun main() -> Int:
 
 Use a `BInt` for every argument of a move, so that all moves can be listed, and for the state where the limits are known. An
 argument can also be a `Bool`, an enum, or a class made of these. With a plain `Int`, moves can't be listed, so bots,
-buttons and most tests don't work.
+buttons and most tests don't work. Rulebook can find some of them with `from_random`, but the website refuses such games.
 
 Two `BInt` with different limits can't be compared with `==`. Compare their `.value`.
 

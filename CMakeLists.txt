@@ -75,6 +75,9 @@ endfunction()
 page(web "${web}" tools/desk.rl web/index.html images)
 add_custom_target(play COMMAND ${browser} open "${web}" DEPENDS web USES_TERMINAL VERBATIM)
 set(BOT expert CACHE STRING "The bot that play-bot plays against")
+# In a window of this computer, which draws the game again whenever src/ui.rl is saved. Ctrl and a click open the code of a widget.
+add_custom_target(play-live COMMAND ${tools} rlc-pygame tools/desk.rl -i "${src}" --assets images --viewer 0 --editor
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" USES_TERMINAL VERBATIM)
 add_custom_target(play-bot COMMAND ${browser} open "${web}" "?bot=${BOT}&seat=1" DEPENDS web USES_TERMINAL VERBATIM)
 add_custom_target(preview COMMAND ${browser} picture "${web}" "${CMAKE_CURRENT_BINARY_DIR}/preview.png" DEPENDS web VERBATIM)
 add_custom_target(clicks COMMAND ${tools} "${bin}/python" "${CMAKE_CURRENT_SOURCE_DIR}/tests/clicks.py" "${web}"
